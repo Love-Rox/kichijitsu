@@ -183,6 +183,26 @@ export function EventFormSheet({
               </Row>
             )}
 
+            {/* 予定あり/予定なし (Google の transparency)。不在は常に予定ありなので出さない */}
+            {!isOoo && (
+              <Row label="表示">
+                <View style={{ flexDirection: "row", borderRadius: 6, borderWidth: 1, borderColor: t.line, overflow: "hidden" }}>
+                  {([["opaque", "予定あり"], ["transparent", "予定なし"]] as const).map(([k, label]) => {
+                    const selected = (draft.transparency ?? "opaque") === k;
+                    return (
+                      <Pressable
+                        key={k}
+                        onPress={() => set({ transparency: k })}
+                        style={{ paddingHorizontal: 14, paddingVertical: 5, backgroundColor: selected ? t.accent : undefined }}
+                      >
+                        <Text style={{ color: selected ? t.onAccent : t.inkMute }}>{label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </Row>
+            )}
+
             {!isEdit && !isOoo && (
               <Row label="Google Meet">
                 <Switch
