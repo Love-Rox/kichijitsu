@@ -167,6 +167,10 @@ export function useSaveEdit({
               title: draft.title,
               location: draft.location,
               description: draft.description,
+              // 変えたときだけ反映する (触っていない予定で、シリーズ側の値を上書きしない)
+              ...((draft.transparency ?? "opaque") !== (original.transparency ?? "opaque")
+                ? { transparency: draft.transparency ?? "opaque" }
+                : {}),
             },
           }),
         );
@@ -215,6 +219,8 @@ export function useSaveEdit({
                 endMs: draft.endMs,
                 location: draft.location || undefined,
                 description: draft.description || undefined,
+                // 例外インスタンスは「予定あり」も明示する (InstanceOverride.patch.transparency 参照)
+                transparency: draft.transparency ?? "opaque",
               },
             }),
           );

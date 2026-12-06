@@ -354,6 +354,15 @@ describe("applyScopeAllToSeries — ローカルの series レコードの更新
     expect(updated.title).toBe("新しいタイトル");
   });
 
+  it("予定あり/予定なし: transparent のときだけ持たせ、opaque は外す (2026-12-06)", () => {
+    const series = baseSeries();
+    const free = applyScopeAllToSeries({ series, fields: { transparency: "transparent" } });
+    expect(free.transparency).toBe("transparent");
+    const busy = applyScopeAllToSeries({ series: free, fields: { transparency: "opaque" } });
+    expect(busy.transparency).toBeUndefined();
+    expect(applyScopeAllToSeries({ series: free, fields: {} }).transparency).toBe("transparent");
+  });
+
   it("場所・説明の空文字は「クリア」として undefined に落とす", () => {
     const updated = applyScopeAllToSeries({
       series: baseSeries({ location: "会議室A", description: "メモ" }),

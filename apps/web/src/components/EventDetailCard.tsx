@@ -2,7 +2,7 @@ import type { RecurrenceScope } from "../sync/recurrenceScope";
 import { useState } from "react";
 import type { Ref } from "react";
 import type { RsvpResponseStatus } from "@kichijitsu/shared";
-import type { EventAttendee, OccurrenceLink } from "../model/types";
+import type { EventAttendee, EventTransparency, OccurrenceLink } from "../model/types";
 import { calendarKey } from "../layout/keys";
 import { resolveEventDetailMeetingView } from "../layout/eventDetailView";
 import {
@@ -77,6 +77,11 @@ export interface EventDetailSubject {
   attendees?: EventAttendee[];
   /** Occurrence.attendeesOmitted と同じ意味(一覧が全員ぶんではない、2026-07-30)。 */
   attendeesOmitted?: boolean;
+  /**
+   * Occurrence.transparency / AllDayOccurrence.transparency と同じ意味(2026-12-06)。
+   * "transparent" (予定なし) のときだけ「予定なし」の行を出す (予定ありは既定なので何も出さない)。
+   */
+  transparency?: EventTransparency;
 }
 
 export interface EventDetailCardProps {
@@ -289,6 +294,9 @@ export function EventDetailCard({
          * 参加リンク(下)を出せるときは、この汎用行は省く ―― 条件は
          * layout/eventDetailView.ts の showConferenceNote 参照(2026-07-25)。
          */}
+        {subject.transparency === "transparent" && (
+          <div className="event-detail-transparency">予定なし(この時間は空いている扱い)</div>
+        )}
         {meeting.showConferenceNote && (
           <div className="event-detail-conference">
             <VideoIcon width={12} height={12} />

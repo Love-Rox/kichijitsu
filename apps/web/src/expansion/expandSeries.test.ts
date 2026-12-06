@@ -523,6 +523,33 @@ describe("expandSeries", () => {
     });
   });
 
+  describe("transparency の伝播 (予定あり/予定なし、2026-12-06)", () => {
+    const run = (series: EventSeries, overrides: InstanceOverride[] = []) =>
+      expandSeries({ series, overrides, windowStartMs: FAR_PAST, windowEndMs: FAR_FUTURE });
+
+    it("予定なしのシリーズは全 occurrence に載り、予定ありはキーを持たない", () => {
+      for (const occ of run(baseSeries({ transparency: "transparent", rrule: "FREQ=DAILY;COUNT=2" }))) {
+        expect(occ.transparency).toBe("transparent");
+      }
+      expect(run(baseSeries({ rrule: "FREQ=DAILY;COUNT=1" }))[0]).not.toHaveProperty("transparency");
+    });
+
+    it("この回だけ予定ありに戻した例外 (明示 opaque) がシリーズ側の予定なしで塗り潰されない", () => {
+      const series = baseSeries({ transparency: "transparent", rrule: "FREQ=DAILY;COUNT=2" });
+      const originalStartMs = zms("2026-01-02T09:00", "Asia/Tokyo");
+      const result = run(series, [
+        {
+          id: instanceId(series.id, originalStartMs),
+          seriesId: series.id,
+          originalStartMs,
+          patch: { transparency: "opaque" },
+        },
+      ]);
+      expect(result[0].transparency).toBe("transparent");
+      expect(result[1]).not.toHaveProperty("transparency");
+    });
+  });
+
   describe("reminders の伝播 (予定ごとのリマインダー、2026-07-31)", () => {
     it("series.reminders を展開後の全 occurrence へそのまま伝播する", () => {
       const series = baseSeries({ reminders: { minutes: [10, 60] }, rrule: "FREQ=DAILY;COUNT=2" });
