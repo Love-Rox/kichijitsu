@@ -1,7 +1,12 @@
 import { Temporal } from "@js-temporal/polyfill";
 import type { EventPatchRequest, OutOfOfficeAutoDecline } from "@kichijitsu/shared";
 import type { EventSeries } from "../model/series";
-import type { AllDayOccurrence, Occurrence, OccurrenceSource } from "../model/types";
+import type {
+  AllDayOccurrence,
+  EventTransparency,
+  Occurrence,
+  OccurrenceSource,
+} from "../model/types";
 import { dayRangeMs, dayStartMs, plainDateOfMs } from "../layout/dayTime";
 import { isBusyPlaceholder } from "../layout/gridMetrics";
 import type { GuestNotify } from "./guestNotify";
@@ -37,6 +42,11 @@ export interface EventEditDraft {
    */
   endMs: number;
   /**
+   * 予定あり/予定なし (2026-12-06)。**未指定は「予定あり」** (Google の既定)。既存の予定からの
+   * draft は、予定なしのときだけ "transparent" を持つ (draftFromOccurrence)。
+   */
+  transparency?: EventTransparency;
+  /**
    * 予定の種別 (新規作成のときだけ使う)。未指定は通常の予定。`outOfOffice` は Google の「不在」
    * (2026-11-06)。編集では種別を変えられないので、draftFromOccurrence 等は一切設定しない。
    */
@@ -61,6 +71,7 @@ export function draftFromOccurrence(occ: Occurrence): EventEditDraft {
     isAllDay: false,
     startMs: occ.startMs,
     endMs: occ.endMs,
+    ...(occ.transparency ? { transparency: occ.transparency } : {}),
   };
 }
 
@@ -82,6 +93,7 @@ export function draftFromAllDayOccurrence(occ: AllDayOccurrence, timeZone: strin
     isAllDay: true,
     startMs,
     endMs,
+    ...(occ.transparency ? { transparency: occ.transparency } : {}),
   };
 }
 
@@ -160,23 +172,38 @@ export function buildEventEditPatchRequest(
       location: draft.location,
       description: draft.description,
       isAllDay: draft.isAllDay,
+      // 変えたときだけ送る (2026-12-06)。触っていない予定の transparency を、
+      // 編集のたびに Google へ書き直さない (focusTime など、種別によっては拒否され得る)
+      ...transparencyChange(subject, draft),
     },
   });
 }
 
+/** 編集で予定あり/予定なしが変わったときだけ { transparency } を返す (変わっていなければ空) */
+function transparencyChange(
+  subject: Occurrence | AllDayOccurrence,
+  draft: EventEditDraft,
+): { transparency?: EventTransparency } {
+  const next = draft.transparency ?? "opaque";
+  const previous = subject.transparency ?? "opaque";
+  return next === previous ? {} : { transparency: next };
+}
+
 /**
  * draft が編集する項目のうち、**時刻予定と終日予定で扱いが同じもの**
- * (タイトル・場所・説明)。時間の表し方だけが startMs/endMs と startDate/endDate に
+ * (タイトル・場所・説明・予定あり/なし)。時間の表し方だけが startMs/endMs と startDate/endDate に
  * 分かれるので、それは呼び出し側の2つの関数がそれぞれ足す。
  */
 function draftAppliedFields(
   draft: EventEditDraft,
-): Pick<Occurrence, "title" | "location" | "description"> {
+): Pick<Occurrence, "title" | "location" | "description" | "transparency"> {
   return {
     title: draft.title,
     // 空文字は「無い」と同義にする(ローカル表示の falsy 判定と揃える)
     location: draft.location || undefined,
     description: draft.description || undefined,
+    // "transparent" のときだけ載せる (Occurrence.transparency 参照)
+    transparency: draft.transparency === "transparent" ? "transparent" : undefined,
   };
 }
 

@@ -37,3 +37,8 @@ export function isNonEmptyString(value: unknown): value is string {
 export function isOptionalBoundedString(value: unknown, maxLength: number): boolean {
   return value === undefined || (typeof value === "string" && value.length <= maxLength);
 }
+
+/** 予定あり/予定なし (2026-12-06)。未指定か、Google の transparency の2値のどちらか。 */
+export function isOptionalTransparency(value: unknown): boolean {
+  return value === undefined || value === "opaque" || value === "transparent";
+}

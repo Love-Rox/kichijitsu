@@ -4,6 +4,7 @@ import { patchEventTime, type PatchEventTimeParams } from "../google/patch-event
 import {
   isNonEmptyString,
   isOptionalBoundedString,
+  isOptionalTransparency,
   MAX_DESCRIPTION_LENGTH,
   MAX_LOCATION_LENGTH,
   MAX_SUMMARY_LENGTH,
@@ -88,6 +89,7 @@ export function isValidEventPatchRequest(body: unknown): body is EventPatchReque
   if (!isOptionalBoundedString(candidate.location, MAX_LOCATION_LENGTH)) return false;
   if (!isOptionalBoundedString(candidate.description, MAX_DESCRIPTION_LENGTH)) return false;
   if (candidate.isAllDay !== undefined && typeof candidate.isAllDay !== "boolean") return false;
+  if (!isOptionalTransparency(candidate.transparency)) return false;
   if (
     candidate.sendUpdates !== undefined &&
     !SEND_UPDATES_VALUES.includes(candidate.sendUpdates as string)

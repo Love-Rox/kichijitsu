@@ -217,6 +217,29 @@ export function EventEditForm({
         />
       </label>
 
+      {/*
+       * 予定あり/予定なし (2026-12-06、Google の transparency)。不在は常に予定ありなので出さない。
+       * 説明の直後・終日の前に置く: 「その時間を埋めるか」は日時より先に決めたい内容の属性。
+       */}
+      {!isOoo && (
+        <label className="event-edit-field">
+          <span className="event-edit-label">表示</span>
+          <select
+            className="event-edit-input"
+            value={draft.transparency ?? "opaque"}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                transparency: e.target.value === "transparent" ? "transparent" : "opaque",
+              })
+            }
+          >
+            <option value="opaque">予定あり</option>
+            <option value="transparent">予定なし</option>
+          </select>
+        </label>
+      )}
+
       {canToggleAllDay && !isOoo && (
         <label className="event-edit-checkbox-field">
           <input

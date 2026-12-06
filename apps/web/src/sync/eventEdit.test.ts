@@ -183,6 +183,24 @@ describe("buildEventEditPatchRequest", () => {
     });
   });
 
+  it("予定あり/予定なしは、変えたときだけ送る (2026-12-06)", () => {
+    const busy = baseOccurrence();
+    expect(buildEventEditPatchRequest(busy, draft, TZ)).not.toHaveProperty("transparency");
+    expect(
+      buildEventEditPatchRequest(busy, { ...draft, transparency: "opaque" }, TZ),
+    ).not.toHaveProperty("transparency");
+    expect(
+      buildEventEditPatchRequest(busy, { ...draft, transparency: "transparent" }, TZ)?.transparency,
+    ).toBe("transparent");
+
+    const free = baseOccurrence({ transparency: "transparent" });
+    expect(
+      buildEventEditPatchRequest(free, { ...draft, transparency: "transparent" }, TZ),
+    ).not.toHaveProperty("transparency");
+    // draft が transparency を持たない = 予定あり に戻した
+    expect(buildEventEditPatchRequest(free, draft, TZ)?.transparency).toBe("opaque");
+  });
+
   it("空文字の location/description はクリアとしてそのまま送る", () => {
     const occ = baseOccurrence();
     const req = buildEventEditPatchRequest(occ, { ...draft, location: "", description: "" }, TZ);
@@ -492,5 +510,37 @@ describe("<input> value ⇔ epoch ms 変換", () => {
     const inclusiveValue = msExclusiveToDateValue(exclusiveMs, TZ);
     expect(inclusiveValue).toBe("2026-07-22");
     expect(dateValueToExclusiveEndMs(inclusiveValue, TZ)).toBe(exclusiveMs);
+  });
+});
+
+describe("予定あり/予定なしの draft ⇔ occurrence (2026-12-06)", () => {
+  it("予定なしの予定だけ draft に transparency を持つ (時刻・終日どちらも)", () => {
+    expect(draftFromOccurrence(baseOccurrence())).not.toHaveProperty("transparency");
+    expect(draftFromOccurrence(baseOccurrence({ transparency: "transparent" })).transparency).toBe(
+      "transparent",
+    );
+    const allDay: AllDayOccurrence = {
+      id: "g:acc-1:cal-1:ad",
+      seriesId: null,
+      title: "休み",
+      startDate: "2026-07-20",
+      endDate: "2026-07-20",
+      color: "#000",
+      source: "google",
+      transparency: "transparent",
+    };
+    expect(draftFromAllDayOccurrence(allDay, TZ).transparency).toBe("transparent");
+  });
+
+  it("保存後の occurrence は draft の予定あり/なしを反映し、既存の予定なしは予定ありに戻せる", () => {
+    const free = baseOccurrence({ transparency: "transparent" });
+    const draft = draftFromOccurrence(free);
+    expect(applyDraftToOccurrence(free, draft).transparency).toBe("transparent");
+    const backToBusy = applyDraftToOccurrence(free, { ...draft, transparency: "opaque" });
+    expect(backToBusy.transparency).toBeUndefined();
+    expect(
+      applyDraftToOccurrence(baseOccurrence(), { ...draft, transparency: "transparent" })
+        .transparency,
+    ).toBe("transparent");
   });
 });

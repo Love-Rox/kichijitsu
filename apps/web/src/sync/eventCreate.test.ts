@@ -378,6 +378,16 @@ describe("buildDuplicateDraft", () => {
     });
   });
 
+  it("予定なしの予定は transparency も引き継ぎ、予定ありはキーを持たない (2026-12-06)", () => {
+    const free = buildDuplicateDraft({ ...SOURCE, transparency: "transparent" }, 0, 60_000);
+    expect(free.transparency).toBe("transparent");
+    expect(buildDuplicateDraft(SOURCE, 0, 60_000)).not.toHaveProperty("transparency");
+    const target = duplicateWriteTarget(SOURCE)!;
+    expect(buildEventCreateRequest({ draft: free, target, timeZone: TZ }).transparency).toBe(
+      "transparent",
+    );
+  });
+
   it("場所/説明が無い予定でも空文字で埋まる(EventCreateRequest ではキー自体が落ちる)", () => {
     const bare = { ...SOURCE, location: undefined, description: undefined };
     const d = buildDuplicateDraft(bare, 0, 60_000);

@@ -32,6 +32,7 @@ export type {
   ServerEvent,
   EventSendUpdates,
   EventPatchRequest,
+  EventTransparency,
   EventPatchResponse,
   RsvpResponseStatus,
   EventRsvpRequest,

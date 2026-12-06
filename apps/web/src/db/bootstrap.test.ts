@@ -243,6 +243,10 @@ function makeRealisticExpanders(): Pick<BootstrapOptions, "expand" | "reexpand">
   };
 }
 
+// 実際の展開(Temporal)を3回通すテストは、単独でも 2〜3 秒かかる。全体を並列で走らせると
+// 既定の 5 秒を超えて落ちることがあるので、この 2 件だけ余裕を持たせる。
+const HEAVY_TEST_TIMEOUT_MS = 30_000;
+
 describe("bootstrapDatabase", () => {
   it("deviceId・表示設定・各ストアへの初回反映を経て onReady に到達する", async () => {
     const db = await openTestDB();
@@ -468,7 +472,7 @@ describe("bootstrapDatabase", () => {
     expect(seriesOccurrenceCounts[0]).toBeGreaterThan(0);
     expect(seriesOccurrenceCounts[1]).toBe(seriesOccurrenceCounts[0]);
     expect(seriesOccurrenceCounts[2]).toBe(seriesOccurrenceCounts[0]);
-  });
+  }, HEAVY_TEST_TIMEOUT_MS);
 
   it("デモで起動した後に通常起動すると、デモの残骸が1件も残らない", async () => {
     const db = await openTestDB();
@@ -489,7 +493,7 @@ describe("bootstrapDatabase", () => {
     await expect(db.count("series")).resolves.toBe(0);
     await expect(db.count("overrides")).resolves.toBe(0);
     expect((await getAllOccurrences(db)).map((o) => o.id)).toEqual(["g:acc-1:cal-1:keep"]);
-  });
+  }, HEAVY_TEST_TIMEOUT_MS);
 
   it("過去にシードされたデモデータの残骸は通常起動で掃除される(冪等)", async () => {
     const db = await openTestDB();

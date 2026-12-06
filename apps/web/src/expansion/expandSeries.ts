@@ -320,6 +320,9 @@ export function expandSeries(input: ExpandInput): Occurrence[] {
     // falsy になり得ない一方で意味のある状態を持つので、truthy 判定にすると
     // 「その回だけ通知を切った」例外インスタンスがシリーズ側の設定に戻ってしまう。
     const reminders = override?.patch?.reminders ?? series.reminders;
+    // 予定あり/予定なし (2026-12-06)。override が明示した値を優先 (mapGoogle の buildOverride は
+    // 常に明示する)。"transparent" のときだけ occurrence に載せる (Occurrence.transparency 参照)
+    const transparency = override?.patch?.transparency ?? series.transparency;
 
     if (startMs < windowStartMs || startMs >= windowEndMs) {
       continue;
@@ -350,6 +353,7 @@ export function expandSeries(input: ExpandInput): Occurrence[] {
       ...(attendees && attendees.length > 0 ? { attendees } : {}),
       ...(attendees && attendees.length > 0 && attendeesOmitted ? { attendeesOmitted: true } : {}),
       ...(reminders ? { reminders } : {}),
+      ...(transparency === "transparent" ? { transparency } : {}),
     });
   }
 

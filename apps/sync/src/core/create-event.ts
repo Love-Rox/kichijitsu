@@ -5,6 +5,7 @@ import { DEFAULT_SEND_UPDATES } from "./patch-event";
 import {
   isNonEmptyString,
   isOptionalBoundedString,
+  isOptionalTransparency,
   MAX_DESCRIPTION_LENGTH,
   MAX_LOCATION_LENGTH,
   MAX_SUMMARY_LENGTH,
@@ -51,6 +52,7 @@ export function isValidEventCreateRequest(body: unknown): body is EventCreateReq
   if (!isOptionalBoundedString(candidate.location, MAX_LOCATION_LENGTH)) return false;
   if (!isOptionalBoundedString(candidate.description, MAX_DESCRIPTION_LENGTH)) return false;
   if (candidate.isAllDay !== undefined && typeof candidate.isAllDay !== "boolean") return false;
+  if (!isOptionalTransparency(candidate.transparency)) return false;
 
   // 不在 (2026-11-06)。Google の不在は終日にできないので、併用は弾く
   if (candidate.eventType !== undefined && candidate.eventType !== "outOfOffice") return false;

@@ -390,6 +390,9 @@ export function EventDetailSheet({
                 </Text>
               </Pressable>
             ) : null}
+            {view.transparency === "transparent" ? (
+              <Text style={{ marginTop: 14, color: t.inkSub }}>予定なし(この時間は空いている扱い)</Text>
+            ) : null}
             {view.location && view.location.trim() !== meetingUrl ? (
               <Text style={{ marginTop: 14, color: t.ink }}>
                 場所: {meetingLocationLabel(view.location)}
