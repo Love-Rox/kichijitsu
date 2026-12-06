@@ -70,7 +70,6 @@ export type EventRemindersDTO =
    */
   | { minutes: number[] };
 
-/** Google Calendar API の event リソースから必要な部分だけを写した DTO */
 /**
  * 予定の「予定あり / 予定なし」(Google の events.transparency)。
  * "opaque" = 予定あり (その時間を埋める。Google の既定)、"transparent" = 予定なし
@@ -78,6 +77,7 @@ export type EventRemindersDTO =
  */
 export type EventTransparency = "opaque" | "transparent";
 
+/** Google Calendar API の event リソースから必要な部分だけを写した DTO */
 export interface GoogleEventDTO {
   id: string;
   status: "confirmed" | "tentative" | "cancelled";
