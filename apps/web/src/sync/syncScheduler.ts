@@ -58,9 +58,9 @@
  */
 
 /** schedule() に渡す実処理。副作用を持ってよいが、キー単位で直列実行される前提 */
-export type SyncRunner = () => Promise<void>;
+type SyncRunner = () => Promise<void>;
 
-export interface ScheduleOptions {
+interface ScheduleOptions {
   /**
    * この要求を他の要求に合流させてよいか(既定 true)。
    *

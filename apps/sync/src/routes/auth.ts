@@ -94,7 +94,7 @@ export function renderConnectionLoginRejectionPage(email: string, appUrl: string
  * ループとして観測された)。renderConnectionLoginRejectionPage と同じ作法で、
  * 何が起きたか・次に何を試せばよいかが分かる HTML を返す。
  */
-export function renderReauthFailedPage(email: string, appUrl: string): string {
+function renderReauthFailedPage(email: string, appUrl: string): string {
   const safeEmail = escapeHtml(email);
   const safeAppUrl = escapeHtml(appUrl);
   return `<!doctype html>

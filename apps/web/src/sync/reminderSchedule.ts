@@ -121,7 +121,7 @@ export const REMINDER_CATCHUP_MS = 15 * 60_000;
 export const REMINDER_LOOKAHEAD_MS = MAX_HONORED_LEAD_MINUTES * 60_000 + REMINDER_TICK_MS;
 
 /** 通知済みキーを保持する期間。これより古い開始時刻のキーは捨てる (無限に増えないように) */
-export const NOTIFIED_RETENTION_MS = 24 * 60 * 60 * 1000;
+const NOTIFIED_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 /**
  * 「何分前に通知するか」の**決め方** (ReminderMode) を入れるキー。

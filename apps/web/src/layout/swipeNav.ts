@@ -23,15 +23,15 @@ export const SELECTED_CARD_CLASS = "is-card-selected";
 export const TAP_SELECT_CARD_CLASS = "is-tap-select";
 
 /** 予定カード / 予定タイムブロック(自前の pointer ドラッグを持つカード) */
-export const SWIPE_CARD_SELECTOR = ".event, .planned-block";
+const SWIPE_CARD_SELECTOR = ".event, .planned-block";
 /** 選択中カード。単一クラスセレクタに保つ(判定を closest 1回で済ませるため) */
-export const SWIPE_SELECTED_CARD_SELECTOR = `.${SELECTED_CARD_CLASS}`;
+const SWIPE_SELECTED_CARD_SELECTOR = `.${SELECTED_CARD_CLASS}`;
 /**
  * 選択状態に関わらず常にスワイプ対象外にするもの ――
  * 詳細ポップオーバー(実際は body へ portal されるので .week-grid には来ないが保険)と、
  * 自前のタップ/入力を持つフォーム部品。
  */
-export const SWIPE_CONTROL_EXCLUDE_SELECTOR =
+const SWIPE_CONTROL_EXCLUDE_SELECTOR =
   ".event-detail-popover, .event-detail-backdrop, input, textarea, button, a";
 
 /** shouldIgnoreSwipeStart / shouldClearSelectionOnPointerDown が必要とする DOM の最小面 */
@@ -144,11 +144,11 @@ export const SWIPE_VERTICAL_SLOP_PX = 8;
  * 明確な横振りを拾えるようになる一方、M-7 の再現ケース(dx=20/dy=12 → 20 > 24 は偽)は
  * 引き続き vertical に倒れるため、縦スクロールを奪う退行にはならない。
  */
-export const SWIPE_DIRECTION_DOMINANCE_STRICT = 2.0;
+const SWIPE_DIRECTION_DOMINANCE_STRICT = 2.0;
 /** フリックとみなす速度の閾値(px/ms)。0.3px/ms ≒ 300px/s ―― 丸めた日数が 0 でも
  * これを超える速さで離せば速度の向きへ最低1日は送る(要件の「フリック速度」対応)。軽いフリックでも
  * 効くよう 0.5→0.3 に緩和(2026-07-22) */
-export const SWIPE_FLICK_VELOCITY_PX_PER_MS = 0.3;
+const SWIPE_FLICK_VELOCITY_PX_PER_MS = 0.3;
 /**
  * 指を離した瞬間の勢い(px/ms)を「この先何ミリ秒ぶん動き続けるか」として移動量に上乗せする量。
  * これにより速く振り抜いたスワイプは、実際の指の移動量が半日ぶんに届いていなくても次の日境界を
@@ -156,7 +156,7 @@ export const SWIPE_FLICK_VELOCITY_PX_PER_MS = 0.3;
  * 80ms は「フリック閾値 0.3px/ms でも +24px(≒0.2日ぶん)、強いフリック 1.5px/ms なら +120px」
  * となる控えめな値 ―― 大きくしすぎると狙った日を通り越すため、体感優先でこの程度に留める。
  */
-export const SWIPE_FLICK_PROJECTION_MS = 80;
+const SWIPE_FLICK_PROJECTION_MS = 80;
 /** フリック速度を「直近何ミリ秒ぶんのサンプルで測るか」のウィンドウ幅。pointerup 直前の
  * 1サンプルだけだと、指を止めてから離したときに速度 0 と誤検出されフリックが効かないため、
  * この時間窓の端点差分で平均速度を出す(computeTrailingVelocity 参照) */

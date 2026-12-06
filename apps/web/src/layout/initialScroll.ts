@@ -1,7 +1,7 @@
 import { minutesToPx } from "./gridMetrics";
 
 /** 現在時刻が見えないときの基準(朝8時を上端に置く) */
-export const INITIAL_SCROLL_HOUR = 8;
+const INITIAL_SCROLL_HOUR = 8;
 
 /**
  * ページを開いたときの初期 scrollTop(px)。

@@ -103,7 +103,7 @@ export function renderDesktopHandoffPage(deepLink: string): string {
  * チケット交換に失敗したときに webview へ表示するページ。
  * webview にはこの表示しか残らないので、次に何をすればよいかまで書く。
  */
-export function renderDesktopExchangeErrorPage(reason: string, appUrl: string): string {
+function renderDesktopExchangeErrorPage(reason: string, appUrl: string): string {
   const safeReason = escapeHtml(reason);
   const safeAppUrl = escapeHtml(appUrl);
   return `<!doctype html>
