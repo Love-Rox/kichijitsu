@@ -20,16 +20,14 @@ import { timelineRangeMs } from "../layout/viewRange";
 import type { GitHubStore } from "../store/githubStore";
 import { collectPrTargets, estimateByItemKey } from "../sync/estimateActual";
 import {
-  classifyGitHubResponse,
   fetchGitHubActivityViaGh,
   fetchGitHubCiRunsViaGh,
   fetchGitHubItemsViaGh,
   fetchPullCommitsViaGh,
-  fetchRepoIssues,
-  fetchRepos,
   fetchWorkQueueViaGh,
-  isTauri,
-} from "../sync/githubProvider";
+} from "../sync/githubGhCli";
+import { classifyGitHubResponse, fetchRepoIssues, fetchRepos } from "../sync/githubProvider";
+import { isTauri } from "../sync/tauriBridge";
 import { jsonInit, type CheckedFetch } from "../sync/httpJson";
 import { mapGitHubItems } from "../sync/mapGitHub";
 

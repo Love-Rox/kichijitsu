@@ -4,7 +4,7 @@
  * セクションごと描画するかどうか (呼び出し元が GitHub 連携に未対応なら丸ごと隠す) の判断は
  * SettingsModal 側が持つ ―― ここは「出すと決まったときに何を出すか」だけを持つ。
  */
-import { isTauri } from "../../sync/githubProvider";
+import { isTauri } from "../../sync/tauriBridge";
 import { ConfirmActionControl } from "./ConfirmActionControl";
 import { GhPathOverrideControl } from "./GhPathOverrideControl";
 
