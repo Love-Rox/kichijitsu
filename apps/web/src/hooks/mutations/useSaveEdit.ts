@@ -27,18 +27,15 @@ import { reexpandCurrentWindow } from "../../expansion/ensureExpanded";
 import type { AllDayOccurrence, Occurrence } from "../../model/types";
 import type { AllDayStore } from "../../store/allDayStore";
 import type { OccurrenceStore } from "../../store/occurrenceStore";
+import { overrideRefForEdit, planEditApply } from "../../sync/editApply";
 import {
-  applyDraftToAllDayOccurrence,
-  applyDraftToOccurrence,
   buildEventEditPatchRequest,
   subjectTimeRange,
   type EventEditDraft,
 } from "../../sync/eventEdit";
 import { shouldAskGuestNotify, type GuestNotify } from "../../sync/guestNotify";
 import { sendJson, type CheckedFetch } from "../../sync/httpJson";
-import { mergeOverridePatch, resolveOverrideRef } from "../../sync/overridePatch";
 import {
-  applyScopeAllToSeries,
   availableRecurrenceScopes,
   DEFAULT_RECURRENCE_SCOPE,
   EditScopeCancelledError,
@@ -151,83 +148,48 @@ export function useSaveEdit({
         throw new Error(`kichijitsu: POST /api/event/patch (edit) failed: ${res.status}`);
       }
 
-      // ---- 「すべての予定」に適用した場合 (2026-07-30) ----
-      // 反映先は override ではなく series レコードそのもの。書き換えて再展開すれば、
-      // 展開済み occurrence 全体にタイトル/場所/説明と時刻の変更が一貫して行き渡る
-      // (persist の scope==='all' と同じ考え方)。ここまで来ている = Google への書き戻しは
-      // 成功済みなので、ロールバック経路は要らない (編集フォームは「保存ボタン方式」)。
-      if (scope === "all" && series) {
-        await putSeries(
-          db,
-          applyScopeAllToSeries({
-            series,
-            previous: previousRange,
-            next: nextRange,
-            fields: {
-              title: draft.title,
-              location: draft.location,
-              description: draft.description,
-              // 変えたときだけ反映する (触っていない予定で、シリーズ側の値を上書きしない)
-              ...((draft.transparency ?? "opaque") !== (original.transparency ?? "opaque")
-                ? { transparency: draft.transparency ?? "opaque" }
-                : {}),
-            },
-          }),
-        );
+      // ---- 手元への反映 (計画は sync/editApply.ts の純関数。mobile の saveEdit と共通) ----
+      // ここまで来ている = Google への書き戻しは成功済みなので、ロールバック経路は要らない
+      // (編集フォームは「保存ボタン方式」)。
+      // - 「すべての予定」(2026-07-30): 反映先は override ではなく series レコードそのもの。
+      //   書き換えて再展開すれば、展開済み occurrence 全体に変更が行き渡る (persist の scope==='all' と同じ)。
+      // - シリーズ由来の1回分: override にも編集内容を書く(これが無いと再展開のたびに
+      //   タイトル/場所/説明がシリーズ側の値に巻き戻る)。既存 patch はマージする。
+      const overrideRef = overrideRefForEdit({ original, draft, scope, series });
+      const plan = planEditApply({
+        original,
+        draft,
+        timeZone,
+        scope,
+        series,
+        existingOverride: overrideRef ? ((await getOverride(db, overrideRef.id)) ?? null) : null,
+      });
+
+      if (plan.kind === "series") {
+        await putSeries(db, plan.series);
         await reexpandCurrentWindow(db, store);
         return;
       }
 
-      const wasAllDay = !("startMs" in original);
-
-      if (draft.isAllDay) {
-        const nextAllDay = applyDraftToAllDayOccurrence(original, draft, timeZone);
-        if (!wasAllDay) {
+      if (plan.kind === "allDay") {
+        if (plan.removeTimedId !== null) {
           // 時刻予定 → 終日予定: occurrenceStore/IndexedDB から取り除く
-          store.remove([original.id]);
-          await deleteOccurrencesByIds(db, [original.id]);
+          store.remove([plan.removeTimedId]);
+          await deleteOccurrencesByIds(db, [plan.removeTimedId]);
         }
-        allDayStore.update(nextAllDay);
-        await putAllDayOccurrences(db, [nextAllDay]);
+        allDayStore.update(plan.next);
+        await putAllDayOccurrences(db, [plan.next]);
         return;
       }
 
-      const nextOcc = applyDraftToOccurrence(original, draft);
-      if (wasAllDay) {
+      if (plan.removeAllDayId !== null) {
         // 終日予定 → 時刻予定: allDayStore/IndexedDB から取り除く
-        allDayStore.remove([original.id]);
-        await deleteAllDayOccurrencesByIds(db, [original.id]);
-      } else {
-        // シリーズ由来の1回分: override にも編集内容を書く(persist と同じ流儀。
-        // これが無いと再展開のたびにタイトル/場所/説明がシリーズ側の値に巻き戻ってしまう)。
-        // 既存 patch はスプレッドしてマージする(rsvp と同じ流儀、sync/overridePatch.ts)
-        // ―― 丸ごと置き換えると mapGoogle が例外インスタンスから写した conferenceUrl /
-        // hasConference / responseStatus / isOrganizer / isWorkingLocation が消え、Meet の
-        // 参加リンクや参加ステータスが再展開後にシリーズ側の値へ化けてしまう。
-        // 単発予定 (resolveOverrideRef が undefined) では何もしない。
-        const overrideRef = resolveOverrideRef(original);
-        if (overrideRef) {
-          const existingOverride = await getOverride(db, overrideRef.id);
-          await putOverride(
-            db,
-            mergeOverridePatch({
-              ref: overrideRef,
-              existing: existingOverride,
-              fields: {
-                title: draft.title,
-                startMs: draft.startMs,
-                endMs: draft.endMs,
-                location: draft.location || undefined,
-                description: draft.description || undefined,
-                // 例外インスタンスは「予定あり」も明示する (InstanceOverride.patch.transparency 参照)
-                transparency: draft.transparency ?? "opaque",
-              },
-            }),
-          );
-        }
+        allDayStore.remove([plan.removeAllDayId]);
+        await deleteAllDayOccurrencesByIds(db, [plan.removeAllDayId]);
       }
-      store.update(nextOcc);
-      await putOccurrence(db, nextOcc);
+      if (plan.override) await putOverride(db, plan.override);
+      store.update(plan.next);
+      await putOccurrence(db, plan.next);
     },
     [db, store, allDayStore, checkedFetch, timeZone],
   );
