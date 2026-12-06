@@ -3,6 +3,7 @@ import type {
   CalendarListEntryDTO,
   GoogleEventDTO,
   EventSendUpdates,
+  EventTransparency,
   GoogleTaskDTO,
   OutOfOfficeAutoDecline,
   RsvpResponseStatus,
@@ -216,6 +217,7 @@ export class UserSyncDO extends DurableObject<Env> {
       summary?: string;
       location?: string;
       description?: string;
+      transparency?: EventTransparency;
       isAllDay?: boolean;
       sendUpdates?: EventSendUpdates;
     },
@@ -255,6 +257,7 @@ export class UserSyncDO extends DurableObject<Env> {
     fields?: {
       location?: string;
       description?: string;
+      transparency?: EventTransparency;
       isAllDay?: boolean;
       eventType?: "outOfOffice";
       outOfOffice?: { autoDeclineMode: OutOfOfficeAutoDecline; declineMessage?: string };
