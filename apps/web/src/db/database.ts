@@ -168,6 +168,10 @@ const META_DECLINED_VISIBILITY_KEY = "declinedVisibility";
  *       「何分前に出すか」をこれで決めるため、行き渡るまでは Google 側の設定が反映されない。
  *       世代6までに同期済みの予定には乗っていないので forceFull 同期で行き渡らせる
  *       (世代2・3・5・6と全く同じ「新フィールド追加」パターン)。
+ *   8 = transparency (予定あり/予定なし、2026-12-06)。サーバー (apps/sync の deriveTransparency) が
+ *       DTO へ載せるようにし、mapGoogle.ts が occurrence/allDay/series/override へ写すように
+ *       したフィールド。世代7までに同期済みの予定には乗っていないので forceFull 同期で行き渡らせる
+ *       (世代2・3・5・6・7と全く同じ「新フィールド追加」パターン)。
  */
 const META_OOO_BACKFILL_DONE_KEY = "oooBackfillDone"; // 旧キー。getSyncBackfillVersion の移行判定でのみ読む
 const META_SYNC_BACKFILL_VERSION_KEY = "syncBackfillVersion";
@@ -178,7 +182,7 @@ const META_SYNC_BACKFILL_VERSION_KEY = "syncBackfillVersion";
  * 再同期を強制して OOO / RSVP(仮・不参加)/ 勤務場所のフィールドを確実に反映させる。
  * (フィールド追加ではなく「取りこぼしの是正」目的の世代上げ)
  */
-export const CURRENT_SYNC_BACKFILL_VERSION = 7;
+export const CURRENT_SYNC_BACKFILL_VERSION = 8;
 
 let dbPromise: Promise<IDBPDatabase<KichijitsuDB>> | undefined;
 

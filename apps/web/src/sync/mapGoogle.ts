@@ -6,6 +6,7 @@ import type {
   AllDayOccurrence,
   EventAttendee,
   EventReminders,
+  EventTransparency,
   Occurrence,
 } from "../model/types";
 
@@ -191,6 +192,16 @@ function reminderFields(event: GoogleEventDTO): { reminders?: EventReminders } {
 }
 
 /**
+ * 予定あり/予定なし (2026-12-06) を、値がある分だけスプレッドできる断片にする。
+ * **"transparent" (予定なし) のときだけ載せる** ―― 予定ありは Google の既定で、Google も
+ * 省略して返す。4パス (単発/終日/シリーズ/例外インスタンス) 全てに流す。
+ * 例外インスタンスだけは buildOverride が常に明示する (InstanceOverride.patch.transparency 参照)。
+ */
+function transparencyFields(event: GoogleEventDTO): { transparency?: EventTransparency } {
+  return event.transparency === "transparent" ? { transparency: "transparent" } : {};
+}
+
+/**
  * 色の決定順位: イベント個別 colorId があればそれ(Google 公式パレット)、
  * 無ければカレンダー自体の色 (ctx.defaultColor、Google の backgroundColor)、
  * それも無ければ最終フォールバックの DEFAULT_COLOR。
@@ -350,6 +361,7 @@ function buildSeries(event: GoogleEventDTO, ctx: MapGoogleContext): EventSeries 
     ...(isWorkingLocationEvent(event) ? { isWorkingLocation: true } : {}),
     ...rsvpFields(event),
     ...reminderFields(event),
+    ...transparencyFields(event),
   };
 }
 
@@ -394,6 +406,8 @@ function buildOverride(event: GoogleEventDTO, ctx: MapGoogleContext): InstanceOv
   patch.color = color;
   patch.hasCustomColor = hasCustomColor;
   Object.assign(patch, rsvpFields(event), reminderFields(event));
+  // 例外インスタンスは「予定あり」も明示する (InstanceOverride.patch.transparency 参照)
+  patch.transparency = event.transparency === "transparent" ? "transparent" : "opaque";
 
   return { id: instanceId(seriesId, originalStartMs), seriesId, originalStartMs, patch };
 }
@@ -437,6 +451,7 @@ function buildAllDay(event: GoogleEventDTO, ctx: MapGoogleContext): AllDayOccurr
     ...(isOutOfOfficeEvent(event) ? { isOutOfOffice: true } : {}),
     ...(isWorkingLocationEvent(event) ? { isWorkingLocation: true } : {}),
     ...rsvpFields(event),
+    ...transparencyFields(event),
   };
 }
 
@@ -469,6 +484,7 @@ function buildSingle(
     ...(isWorkingLocationEvent(event) ? { isWorkingLocation: true } : {}),
     ...rsvpFields(event),
     ...reminderFields(event),
+    ...transparencyFields(event),
   };
 }
 
