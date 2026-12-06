@@ -1,6 +1,13 @@
 /** occurrence の出自。UI はソースをほぼ意識せず、source と link だけで扱う */
 export type OccurrenceSource = "local" | "google" | "github";
 
+/**
+ * 予定あり/予定なし (2026-12-06、Google の events.transparency)。"opaque" = 予定あり、
+ * "transparent" = 予定なし。**未設定は "opaque" 扱い** (Google の既定)。model 層は
+ * protocol.ts に依存しないので、EventReminders 等と同じく値の集合だけをここに写してある。
+ */
+export type EventTransparency = "opaque" | "transparent";
+
 /** クリックで元リソース（GitHub の PR 等）へ飛ぶための参照 */
 export interface OccurrenceLink {
   url: string;
@@ -167,6 +174,12 @@ export interface Occurrence {
    * 積まないほうを採った。終日にも通知を出すことにした時点で AllDayOccurrence へ足せばよい。
    */
   reminders?: EventReminders;
+  /**
+   * 予定あり/予定なし (2026-12-06)。GoogleEventDTO.transparency を写す。**"transparent"
+   * (予定なし) のときだけ載せる** (Google も「予定あり」の既定は省略して返すため、
+   * 圧倒的多数の予定に冗長なキーを積まない)。未設定は予定あり。
+   */
+  transparency?: EventTransparency;
 }
 
 /**
@@ -215,6 +228,8 @@ export interface AllDayOccurrence {
   attendees?: EventAttendee[];
   /** Occurrence.attendeesOmitted と同じ意味 (参加者の表示、2026-07-30)。 */
   attendeesOmitted?: boolean;
+  /** Occurrence.transparency と同じ意味 (予定あり/予定なし、2026-12-06)。 */
+  transparency?: EventTransparency;
 }
 
 /**
@@ -243,7 +258,7 @@ export interface TaskItem {
  * milestone / issue / PR の種別を表す。TaskItem.status のように、web 側の
  * モデル層は wire DTO (GitHubItemDTO) から意図的に切り離す (protocol.ts に依存しない)。
  */
-export type GitHubItemType = "milestone" | "issue" | "pr" | "release";
+type GitHubItemType = "milestone" | "issue" | "pr" | "release";
 
 /**
  * GitHubItemDTO の保存用モデル。Occurrence/TaskItem と違い、DTO から構造を

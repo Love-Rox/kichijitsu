@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { AccountDTO, McpTokenCreateResponse, McpTokenDTO } from "@kichijitsu/shared";
-import { isTauri } from "../sync/githubProvider";
+import { isTauri } from "../sync/tauriBridge";
 import { useCloseOnOutsideOrEscape } from "../hooks/useCloseOnOutsideOrEscape";
 import { AccountsSection } from "./settings/AccountsSection";
 import { BlockMirrorCleanupSection } from "./settings/BlockMirrorCleanupSection";

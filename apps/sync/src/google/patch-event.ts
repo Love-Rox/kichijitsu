@@ -1,4 +1,4 @@
-import type { EventSendUpdates } from "@kichijitsu/shared";
+import type { EventSendUpdates, EventTransparency } from "@kichijitsu/shared";
 
 const CALENDAR_BASE = "https://www.googleapis.com/calendar/v3/calendars";
 
@@ -27,6 +27,8 @@ export interface PatchEventTimeParams {
   summary?: string;
   location?: string;
   description?: string;
+  /** 予定あり/予定なし (2026-12-06)。undefined なら body に含めない (= 既存値を保持) */
+  transparency?: EventTransparency;
   /**
    * ゲストへの通知 (2026-07-31)。**optional にしない** ―― 省略できる形にした瞬間に
    * 「うっかり付け忘れて Google の未文書の既定に落ちる」が復活するため、
@@ -117,6 +119,7 @@ export async function patchEventTime(
       summary: params.summary,
       location: params.location,
       description: params.description,
+      transparency: params.transparency,
     }),
   });
 }

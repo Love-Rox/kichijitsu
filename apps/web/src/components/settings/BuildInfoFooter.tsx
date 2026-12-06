@@ -7,7 +7,7 @@
  * SettingsModal 側から state/effect ごとここへ移してある。
  */
 import { useEffect, useState } from "react";
-import { isTauri } from "../../sync/githubProvider";
+import { isTauri } from "../../sync/tauriBridge";
 import { BUILD_SHA, BUILD_TIME, formatBuildTime, getDesktopVersion } from "../../version";
 
 export function BuildInfoFooter() {

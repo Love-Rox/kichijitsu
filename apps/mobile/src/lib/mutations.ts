@@ -18,16 +18,14 @@ import {
   type EventCreateDraft,
   type WriteTargetCandidate,
 } from "@kichijitsu/web/sync/eventCreate";
+import { overrideRefForEdit, planEditApply } from "@kichijitsu/web/sync/editApply";
 import { mergeOverridePatch, resolveOverrideRef } from "@kichijitsu/web/sync/overridePatch";
 import {
-  applyDraftToAllDayOccurrence,
-  applyDraftToOccurrence,
   buildEventEditPatchRequest,
   subjectTimeRange,
   type EventEditDraft,
 } from "@kichijitsu/web/sync/eventEdit";
 import {
-  applyScopeAllToSeries,
   availableRecurrenceScopes,
   DEFAULT_RECURRENCE_SCOPE,
   EditScopeCancelledError,
@@ -370,24 +368,32 @@ export async function saveEdit(
   if (!res?.ok) throw new Error("サーバーが変更を受け付けませんでした");
 
   // ---- ここまで来たら Google への書き戻しは成功済み。手元へ反映する ----
-  if (scope === "all" && series) {
-    const next = applyScopeAllToSeries({
-      series,
-      previous: previousRange,
-      next: nextRange,
-      fields: { title: draft.title, location: draft.location, description: draft.description },
-    });
+  // 計画は Web の useSaveEdit と共通の純関数(@kichijitsu/web/sync/editApply)。ここは SQLite と画面への書き込みだけ
+  const overrideRef = overrideRefForEdit({ original, draft, scope, series });
+  const plan = planEditApply({
+    original,
+    draft,
+    timeZone,
+    scope,
+    series,
+    existingOverride: overrideRef
+      ? (data.overrides.find((o) => o.id === overrideRef.id) ?? null)
+      : null,
+  });
+
+  if (plan.kind === "series") {
+    const next = plan.series;
     apply((d) => ({ ...d, series: d.series.map((s) => (s.id === next.id ? next : s)) }));
     await upsertSeries(next);
     return;
   }
 
-  const wasAllDay = !isTimed(original);
-  if (draft.isAllDay) {
-    const nextAllDay = applyDraftToAllDayOccurrence(original, draft, timeZone);
-    if (!wasAllDay) {
-      apply((d) => ({ ...d, singles: d.singles.filter((o) => o.id !== original.id) }));
-      await removeSingle(original.id);
+  if (plan.kind === "allDay") {
+    const nextAllDay = plan.next;
+    if (plan.removeTimedId !== null) {
+      const removedId = plan.removeTimedId;
+      apply((d) => ({ ...d, singles: d.singles.filter((o) => o.id !== removedId) }));
+      await removeSingle(removedId);
     }
     apply((d) => ({
       ...d,
@@ -397,31 +403,19 @@ export async function saveEdit(
     return;
   }
 
-  const nextOcc = applyDraftToOccurrence(original, draft);
-  if (wasAllDay) {
-    apply((d) => ({ ...d, allDays: d.allDays.filter((a) => a.id !== original.id) }));
-    await removeAllDay(original.id);
-  } else {
-    const ref = resolveOverrideRef(original);
-    if (ref) {
-      // 繰り返しの1回分: 例外インスタンス (override) に編集内容を足す。既存の patch は保つ
-      const existing = data.overrides.find((o) => o.id === ref.id) ?? null;
-      const merged = mergeOverridePatch({
-        ref,
-        existing,
-        fields: {
-          title: draft.title,
-          startMs: draft.startMs,
-          endMs: draft.endMs,
-          location: draft.location || undefined,
-          description: draft.description || undefined,
-        },
-      });
-      apply((d) => ({ ...d, overrides: [...d.overrides.filter((o) => o.id !== merged.id), merged] }));
-      await upsertOverride(merged);
-      return;
-    }
+  if (plan.removeAllDayId !== null) {
+    const removedId = plan.removeAllDayId;
+    apply((d) => ({ ...d, allDays: d.allDays.filter((a) => a.id !== removedId) }));
+    await removeAllDay(removedId);
   }
+  if (plan.override) {
+    // 繰り返しの1回分: 例外インスタンス (override) に編集内容を足す。既存の patch は保つ
+    const merged = plan.override;
+    apply((d) => ({ ...d, overrides: [...d.overrides.filter((o) => o.id !== merged.id), merged] }));
+    await upsertOverride(merged);
+    return;
+  }
+  const nextOcc = plan.next;
   apply((d) => ({ ...d, singles: [...d.singles.filter((o) => o.id !== nextOcc.id), nextOcc] }));
   await upsertSingle(nextOcc);
 }

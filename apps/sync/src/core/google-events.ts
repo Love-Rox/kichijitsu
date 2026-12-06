@@ -1,4 +1,9 @@
-import type { EventAttendeeDTO, EventRemindersDTO, GoogleEventDTO } from "@kichijitsu/shared";
+import type {
+  EventAttendeeDTO,
+  EventRemindersDTO,
+  EventTransparency,
+  GoogleEventDTO,
+} from "@kichijitsu/shared";
 
 /** Google Calendar API `events.list` の応答から必要なフィールドだけを写した型。 */
 interface RawGoogleEvent {
@@ -12,6 +17,8 @@ interface RawGoogleEvent {
   originalStartTime?: { dateTime?: string; date?: string; timeZone?: string };
   updated?: string;
   colorId?: string;
+  /** 予定あり/予定なし (2026-12-06)。Google は "opaque" (既定) のとき省略する。 */
+  transparency?: string;
   htmlLink?: string;
   iCalUID?: string;
   location?: string;
@@ -201,7 +208,7 @@ export const MAX_REMINDER_MINUTES = 40320;
  * 仕様上5件を超えることは無いはずだが、attendees と同じくサーバー応答を鵜呑みにせず
  * 上限を自分で持つ (この配列も各端末の IndexedDB にそのまま積まれるため)。
  */
-export const MAX_REMINDER_OVERRIDES = 5;
+const MAX_REMINDER_OVERRIDES = 5;
 
 /**
  * `{ method, minutes }` の配列から **popup のものの minutes だけ**を昇順・重複除去で取り出す。
@@ -339,6 +346,16 @@ export function deriveConferenceUrl(
   return undefined;
 }
 
+/**
+ * event.transparency → GoogleEventDTO.transparency (2026-12-06)。"opaque" / "transparent" 以外
+ * (未設定・将来の値) はキーを持たせない ―― 表示側は未設定を "opaque" として扱う。
+ */
+export function deriveTransparency(raw: RawGoogleEvent): { transparency?: EventTransparency } {
+  return raw.transparency === "opaque" || raw.transparency === "transparent"
+    ? { transparency: raw.transparency }
+    : {};
+}
+
 interface RawEventsListResponse {
   items: RawGoogleEvent[];
   nextPageToken?: string;
@@ -356,11 +373,11 @@ interface RawEventsListResponse {
  * ここに置いてあるのは、この数字の意味が「toGoogleEventDTO (下) が何を載せられるか」そのものだから。
  * **サーバー側の DTO に新しいフィールドを足したときは、web の CURRENT_SYNC_BACKFILL_VERSION
  * (apps/web/src/db/database.ts) と一緒にこの値も上げる**。世代の意味 (1=eventType, 2=RSVP,
- * 3=isWorkingLocation, 4=空振り用, 5=conferenceUrl, 6=attendees, 7=reminders) は web 側の
+ * 3=isWorkingLocation, 4=空振り用, 5=conferenceUrl, 6=attendees, 7=reminders, 8=transparency) は web 側の
  * コメントに一覧がある。
- * 現在値 7 = reminders まで対応 (deriveReminders、2026-07-31)。
+ * 現在値 8 = transparency まで対応 (deriveTransparency、2026-12-06)。
  */
-export const SUPPORTED_SYNC_BACKFILL_VERSION = 7;
+export const SUPPORTED_SYNC_BACKFILL_VERSION = 8;
 
 export function toGoogleEventDTO(raw: RawGoogleEvent): GoogleEventDTO {
   return {
@@ -386,6 +403,7 @@ export function toGoogleEventDTO(raw: RawGoogleEvent): GoogleEventDTO {
     conferenceUrl: deriveConferenceUrl(raw.conferenceData, raw.hangoutLink),
     ...deriveAttendeeList(raw),
     ...deriveReminders(raw),
+    ...deriveTransparency(raw),
   };
 }
 
@@ -407,7 +425,7 @@ export interface ListEventsPageParams {
  * timeMin/timeMax は意図的に付与しない: これらは nextSyncToken の発行 (=
  * 差分同期の起点) と併用できないため、付けると全期間の差分同期ができなくなる。
  */
-export function buildEventsListUrl(calendarId: string, params: ListEventsPageParams): string {
+function buildEventsListUrl(calendarId: string, params: ListEventsPageParams): string {
   const url = new URL(`${EVENTS_LIST_BASE}/${encodeURIComponent(calendarId)}/events`);
   url.searchParams.set("maxResults", "2500");
   url.searchParams.set("singleEvents", "false");

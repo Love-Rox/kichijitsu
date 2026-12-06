@@ -31,7 +31,7 @@
  * fetch も window も引数 (deps) で受け取るので、この層自体はテストでフェイクを渡すだけで
  * 検証できる (sync/logout.ts と同じ流儀)。
  */
-import { isTauri } from "./githubProvider";
+import { isTauri } from "./tauriBridge";
 
 /** Google 連携をどのモードで始めるか。 */
 export type GoogleAuthMode =

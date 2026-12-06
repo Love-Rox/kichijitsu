@@ -1,7 +1,7 @@
 import { Temporal } from "@js-temporal/polyfill";
 import type { EventPatchRequest } from "@kichijitsu/shared";
 import type { EventSeries } from "../model/series";
-import type { AllDayOccurrence, Occurrence } from "../model/types";
+import type { AllDayOccurrence, EventTransparency, Occurrence } from "../model/types";
 import { plainDateOfMs } from "../layout/dayTime";
 import { eventPatchRequestFor, rawGoogleEventId, seriesInstanceEventId } from "./eventPatch";
 import { resolveSendUpdates, type GuestNotify } from "./guestNotify";
@@ -256,7 +256,13 @@ export function buildScopedEventPatchRequest({
   next: TimeRange;
   timeZone: string;
   /** 編集フォームから来る内容の変更。ドラッグ移動では省略する (時刻だけを触る) */
-  fields?: { summary?: string; location?: string; description?: string; isAllDay?: boolean };
+  fields?: {
+    summary?: string;
+    location?: string;
+    description?: string;
+    isAllDay?: boolean;
+    transparency?: EventTransparency;
+  };
   /**
    * 確認ダイアログで選ばれたゲストへの通知 (2026-07-31)。訊いていない場合は省略でよい
    * ―― resolveSendUpdates が subject を見て安全側 (externalOnly) に倒す。
@@ -301,13 +307,22 @@ export function applyScopeAllToSeries({
   /** 変更前後の時間帯。時刻を触らない編集では省略できる */
   previous?: TimeRange;
   next?: TimeRange;
-  fields?: { title?: string; location?: string; description?: string };
+  fields?: {
+    title?: string;
+    location?: string;
+    description?: string;
+    transparency?: EventTransparency;
+  };
 }): EventSeries {
   const updated: EventSeries = { ...series };
   if (fields?.title !== undefined) updated.title = fields.title;
   // 空文字は「クリア」なので undefined に落とす (EventPatchRequest の扱いと揃える)
   if (fields?.location !== undefined) updated.location = fields.location || undefined;
   if (fields?.description !== undefined) updated.description = fields.description || undefined;
+  // 予定あり/予定なし (2026-12-06)。"transparent" のときだけ持たせる (Occurrence.transparency 参照)
+  if (fields?.transparency !== undefined) {
+    updated.transparency = fields.transparency === "transparent" ? "transparent" : undefined;
+  }
 
   if (previous && next) {
     const { startDeltaMs, endDeltaMs } = seriesShiftFor(previous, next);
