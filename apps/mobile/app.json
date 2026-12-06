@@ -23,7 +23,9 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "ios": {
       "bundleIdentifier": "cc.love-rox.kichijitsu",
