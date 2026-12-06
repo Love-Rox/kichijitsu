@@ -1,0 +1,50 @@
+name: Mobile typecheck
+
+# apps/mobile は pnpm ワークスペースの外(独立した pnpm の区画)なので、ルートの
+# typecheck では型が検査されない。mobile は ../web/src と packages/shared を import するため、
+# web 側で export を消す・変えると mobile だけが壊れる(2026-12-06 の #240 で実際に起きた)。
+# それを PR の段階で拾うため、mobile の tsc --noEmit だけを走らせる。
+#
+# `expo install --check` は入れない(TypeScript 7 の警告が出るため)。
+on:
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "apps/web/src/**"
+      - "packages/shared/**"
+      - ".github/workflows/mobile-typecheck.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "apps/web/src/**"
+      - "packages/shared/**"
+      - ".github/workflows/mobile-typecheck.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: pnpm/action-setup@v6.1.0
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+
+      # mobile の tsconfig が ../web/src と packages/shared を参照するので、ルートの依存も要る
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/mobile
+
+      - run: pnpm run typecheck
+        working-directory: apps/mobile
