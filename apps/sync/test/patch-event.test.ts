@@ -95,6 +95,21 @@ describe("patchEventTime", () => {
     expect(parsedBody).not.toHaveProperty("description");
   });
 
+  it("transparency は指定時だけ body に載せる (2026-12-06)", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    await patchEventTime(fetchImpl, "access-token", { ...PARAMS, transparency: "transparent" });
+    await patchEventTime(fetchImpl, "access-token", PARAMS);
+
+    const withIt = JSON.parse((fetchImpl.mock.calls[0][1] as RequestInit).body as string);
+    const without = JSON.parse((fetchImpl.mock.calls[1][1] as RequestInit).body as string);
+    expect(withIt.transparency).toBe("transparent");
+    expect(without).not.toHaveProperty("transparency");
+  });
+
   it("sends an empty string as an explicit clear (not omitted)", async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
@@ -300,6 +315,13 @@ describe("isValidEventPatchRequest", () => {
     expect(isValidEventPatchRequest({ ...VALID, location: "", description: "" })).toBe(true);
     expect(isValidEventPatchRequest({ ...VALID, summary: 1 })).toBe(false);
     expect(isValidEventPatchRequest({ ...VALID, location: {} })).toBe(false);
+  });
+
+  it("transparency は opaque / transparent だけ通す (2026-12-06)", () => {
+    expect(isValidEventPatchRequest({ ...VALID, transparency: "transparent" })).toBe(true);
+    expect(isValidEventPatchRequest({ ...VALID, transparency: "opaque" })).toBe(true);
+    expect(isValidEventPatchRequest({ ...VALID, transparency: "busy" })).toBe(false);
+    expect(isValidEventPatchRequest({ ...VALID, transparency: true })).toBe(false);
   });
 
   it("長すぎる summary/location/description を弾く", () => {

@@ -44,6 +44,20 @@ describe("createEvent", () => {
     });
   });
 
+  it("transparency は指定時だけ body に載せる (2026-12-06)", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify({ id: "new-event" }), { status: 200 }));
+
+    await createEvent(fetchImpl, "access-token", { ...PARAMS, transparency: "transparent" });
+    await createEvent(fetchImpl, "access-token", PARAMS);
+
+    const withIt = JSON.parse((fetchImpl.mock.calls[0][1] as RequestInit).body as string);
+    const without = JSON.parse((fetchImpl.mock.calls[1][1] as RequestInit).body as string);
+    expect(withIt.transparency).toBe("transparent");
+    expect(without).not.toHaveProperty("transparency");
+  });
+
   it("URL-encodes calendarId", async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
@@ -219,6 +233,12 @@ describe("isValidEventCreateRequest", () => {
         isAllDay: true,
       }),
     ).toBe(true);
+  });
+
+  it("transparency は opaque / transparent だけ通す (2026-12-06)", () => {
+    expect(isValidEventCreateRequest({ ...VALID, transparency: "transparent" })).toBe(true);
+    expect(isValidEventCreateRequest({ ...VALID, transparency: "opaque" })).toBe(true);
+    expect(isValidEventCreateRequest({ ...VALID, transparency: "free" })).toBe(false);
   });
 
   it("accepts empty-string location/description (未設定と同じ扱い)", () => {

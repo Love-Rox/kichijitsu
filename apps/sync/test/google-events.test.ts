@@ -8,6 +8,7 @@ import {
   derivePopupReminderMinutes,
   deriveReminders,
   deriveSelfResponseStatus,
+  deriveTransparency,
   MAX_REMINDER_MINUTES,
   toGoogleEventDTO,
 } from "../src/core/google-events";
@@ -610,5 +611,28 @@ describe("deriveReminders", () => {
     const without = toGoogleEventDTO({ id: "e2", status: "confirmed" });
     expect(without.reminders).toBeUndefined();
     expect(JSON.stringify(without)).not.toContain("reminders");
+  });
+});
+
+describe("deriveTransparency (予定あり/予定なし、2026-12-06)", () => {
+  it("transparent / opaque はそのまま載せる", () => {
+    expect(deriveTransparency({ id: "e", status: "confirmed", transparency: "transparent" })).toEqual({
+      transparency: "transparent",
+    });
+    expect(deriveTransparency({ id: "e", status: "confirmed", transparency: "opaque" })).toEqual({
+      transparency: "opaque",
+    });
+  });
+
+  it("未設定・未知の値はキーを持たせない (表示側は opaque 扱い)", () => {
+    expect(deriveTransparency({ id: "e", status: "confirmed" })).toEqual({});
+    expect(deriveTransparency({ id: "e", status: "confirmed", transparency: "busy" })).toEqual({});
+  });
+
+  it("toGoogleEventDTO に配線されている", () => {
+    expect(
+      toGoogleEventDTO({ id: "e", status: "confirmed", transparency: "transparent" }).transparency,
+    ).toBe("transparent");
+    expect(toGoogleEventDTO({ id: "e", status: "confirmed" })).not.toHaveProperty("transparency");
   });
 });
