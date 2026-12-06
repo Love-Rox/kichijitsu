@@ -12,6 +12,10 @@ on:
       - "apps/mobile/**"
       - "apps/web/src/**"
       - "packages/shared/**"
+      # ルートの依存(mobile の tsc は web のソースを検査するため、ルートの依存を使う)
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - "pnpm-workspace.yaml"
       - ".github/workflows/mobile-typecheck.yml"
   push:
     branches: [main]
@@ -19,14 +23,24 @@ on:
       - "apps/mobile/**"
       - "apps/web/src/**"
       - "packages/shared/**"
+      # ルートの依存(mobile の tsc は web のソースを検査するため、ルートの依存を使う)
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - "pnpm-workspace.yaml"
       - ".github/workflows/mobile-typecheck.yml"
 
 permissions:
   contents: read
 
+# 同じ PR / ブランチの古い実行は取り消す
+concurrency:
+  group: mobile-typecheck-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
 
