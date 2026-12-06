@@ -22,6 +22,7 @@ import { overrideRefForEdit, planEditApply } from "@kichijitsu/web/sync/editAppl
 import { mergeOverridePatch, resolveOverrideRef } from "@kichijitsu/web/sync/overridePatch";
 import {
   buildEventEditPatchRequest,
+  isTransparencyOnlyEdit,
   subjectTimeRange,
   type EventEditDraft,
 } from "@kichijitsu/web/sync/eventEdit";
@@ -348,7 +349,8 @@ export async function saveEdit(
     previous: previousRange,
     next: nextRange,
   });
-  const askNotify = shouldAskGuestNotify(original);
+  // 予定あり/予定なしだけの変更は、ゲストに知らせる内容ではないので訊かない (サーバーが内部で none にする)
+  const askNotify = shouldAskGuestNotify(original) && !isTransparencyOnlyEdit(original, draft, timeZone);
 
   let scope: RecurrenceScope = DEFAULT_RECURRENCE_SCOPE;
   let notify: GuestNotify | undefined;

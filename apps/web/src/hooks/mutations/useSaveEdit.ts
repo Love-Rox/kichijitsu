@@ -30,6 +30,7 @@ import type { OccurrenceStore } from "../../store/occurrenceStore";
 import { overrideRefForEdit, planEditApply } from "../../sync/editApply";
 import {
   buildEventEditPatchRequest,
+  isTransparencyOnlyEdit,
   subjectTimeRange,
   type EventEditDraft,
 } from "../../sync/eventEdit";
@@ -118,7 +119,9 @@ export function useSaveEdit({
       });
       // 繰り返しでない普通の予定でも、ゲストがいて自分が主催なら問いかける
       // (Google カレンダー自身が更新時にそうしている、sync/guestNotify.ts 参照)
-      const askNotify = shouldAskGuestNotify(original);
+      // 予定あり/予定なしだけの変更は、ゲストに知らせる内容ではないので訊かない (サーバーが内部で none にする)
+      const askNotify =
+        shouldAskGuestNotify(original) && !isTransparencyOnlyEdit(original, draft, timeZone);
       let scope: RecurrenceScope = DEFAULT_RECURRENCE_SCOPE;
       let notify: GuestNotify | undefined;
       if (scopes.length > 0 || askNotify) {

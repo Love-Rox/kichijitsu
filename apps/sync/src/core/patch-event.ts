@@ -1,6 +1,10 @@
-import type { EventPatchRequest, EventSendUpdates } from "@kichijitsu/shared";
+import type { EventPatchRequest, EventSendUpdates, EventTransparency } from "@kichijitsu/shared";
 import { GoogleApiError } from "./errors";
-import { patchEventTime, type PatchEventTimeParams } from "../google/patch-event";
+import {
+  patchEventTime,
+  type PatchEventTimeParams,
+  type PatchSendUpdates,
+} from "../google/patch-event";
 import {
   isNonEmptyString,
   isOptionalBoundedString,
@@ -43,6 +47,56 @@ export const DEFAULT_SEND_UPDATES: EventSendUpdates = "externalOnly";
  */
 export function resolveSendUpdates(requested: EventSendUpdates | undefined): EventSendUpdates {
   return requested ?? DEFAULT_SEND_UPDATES;
+}
+
+/** isTransparencyOnlyPatch が見る、patch の中身 (EventPatchRequest / patchEvent の fields の共通部分) */
+export interface PatchContentFields {
+  startMs?: number;
+  endMs?: number;
+  summary?: string;
+  location?: string;
+  description?: string;
+  isAllDay?: boolean;
+  transparency?: EventTransparency;
+}
+
+/**
+ * 「予定あり/予定なし」だけを変える patch か (2026-12-06)。transparency が指定され、
+ * 時刻・タイトル・場所・説明・終日の指定が**ひとつも無い**ときだけ true。
+ *
+ * クライアント (web / mobile の編集保存) は、transparency しか変えていないときは他の項目を
+ * 送らない (sync/eventEdit.ts の buildEventEditPatchRequest)。サーバーは「何が変わったか」を
+ * 知らないので、**送られた項目が transparency だけであること**で判定する。
+ */
+export function isTransparencyOnlyPatch(fields: PatchContentFields): boolean {
+  return (
+    fields.transparency !== undefined &&
+    fields.startMs === undefined &&
+    fields.endMs === undefined &&
+    fields.summary === undefined &&
+    fields.location === undefined &&
+    fields.description === undefined &&
+    fields.isAllDay === undefined
+  );
+}
+
+/**
+ * patch で Google に渡す sendUpdates を確定する (2026-12-06)。
+ *
+ * **transparency だけの変更は `none`** (サーバー内部の決定。クライアントからの `none` は
+ * 今までどおり isValidEventPatchRequest が弾く)。「予定あり/なし」は Google カレンダーでも
+ * 主催者自身の表示の属性で、他のゲストに知らせる内容ではない ―― 外部ゲストにメールが飛ぶ
+ * 理由が無い。`none` を禁じている理由 (外部ゲストのカレンダーが古いまま残る) は、
+ * ゲストの予定の中身が変わらないこの場合は当てはまらない。
+ * それ以外は従来どおり resolveSendUpdates (未指定は externalOnly)。
+ * 繰り返し予定の「この予定のみ / すべて」でも同じ規則 (宛先 eventId が違うだけ)。
+ */
+export function resolvePatchSendUpdates(
+  fields: PatchContentFields,
+  requested: EventSendUpdates | undefined,
+): PatchSendUpdates {
+  if (isTransparencyOnlyPatch(fields)) return "none";
+  return resolveSendUpdates(requested);
 }
 
 /**

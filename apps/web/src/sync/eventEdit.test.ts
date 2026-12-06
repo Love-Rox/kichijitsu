@@ -11,6 +11,7 @@ import {
   draftFromAllDayOccurrence,
   draftFromOccurrence,
   isEditableEventSubject,
+  isTransparencyOnlyEdit,
   msExclusiveToDateValue,
   msToDateValue,
   msToDatetimeLocalValue,
@@ -199,6 +200,71 @@ describe("buildEventEditPatchRequest", () => {
     ).not.toHaveProperty("transparency");
     // draft が transparency を持たない = 予定あり に戻した
     expect(buildEventEditPatchRequest(free, draft, TZ)?.transparency).toBe("opaque");
+  });
+
+  describe("予定あり/予定なしだけの変更 (2026-12-06)", () => {
+    it("transparency だけを送る (時刻・タイトル等は含めない)。サーバーが内部で none にする", () => {
+      const occ = baseOccurrence();
+      const same = draftFromOccurrence(occ);
+      const req = buildEventEditPatchRequest(occ, { ...same, transparency: "transparent" }, TZ);
+      expect(req).toEqual({
+        accountId: "acc-1",
+        calendarId: "cal-1",
+        eventId: "evt-1",
+        timeZone: TZ,
+        sendUpdates: "externalOnly",
+        transparency: "transparent",
+      });
+      for (const key of ["startMs", "endMs", "summary", "location", "description", "isAllDay"]) {
+        expect(req).not.toHaveProperty(key);
+      }
+    });
+
+    it("終日予定でも同じ", () => {
+      const allDay = baseAllDay();
+      const same = draftFromAllDayOccurrence(allDay, TZ);
+      const req = buildEventEditPatchRequest(allDay, { ...same, transparency: "transparent" }, TZ);
+      expect(req).toMatchObject({ transparency: "transparent" });
+      expect(req).not.toHaveProperty("startMs");
+      expect(req).not.toHaveProperty("isAllDay");
+    });
+
+    it("isTransparencyOnlyEdit: 変わったのが transparency だけのときだけ true", () => {
+      const occ = baseOccurrence();
+      const same = draftFromOccurrence(occ);
+      expect(isTransparencyOnlyEdit(occ, { ...same, transparency: "transparent" }, TZ)).toBe(true);
+      // transparency が変わっていない
+      expect(isTransparencyOnlyEdit(occ, same, TZ)).toBe(false);
+      // 他の項目も変わっている (従来どおり: 確認を出し、既定の通知)
+      for (const other of [
+        { title: "別のタイトル" },
+        { location: "別の場所" },
+        { description: "別の説明" },
+        { startMs: same.startMs + 60_000 },
+        { endMs: same.endMs + 60_000 },
+        { isAllDay: true },
+      ]) {
+        expect(
+          isTransparencyOnlyEdit(occ, { ...same, transparency: "transparent", ...other }, TZ),
+        ).toBe(false);
+      }
+    });
+
+    it("他の項目と同時の変更は従来どおり全項目を送る", () => {
+      const occ = baseOccurrence();
+      const same = draftFromOccurrence(occ);
+      const req = buildEventEditPatchRequest(
+        occ,
+        { ...same, title: "別のタイトル", transparency: "transparent" },
+        TZ,
+      );
+      expect(req).toMatchObject({
+        summary: "別のタイトル",
+        transparency: "transparent",
+        startMs: same.startMs,
+        endMs: same.endMs,
+      });
+    });
   });
 
   it("空文字の location/description はクリアとしてそのまま送る", () => {

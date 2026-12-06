@@ -2,6 +2,13 @@ import type { EventSendUpdates, EventTransparency } from "@kichijitsu/shared";
 
 const CALENDAR_BASE = "https://www.googleapis.com/calendar/v3/calendars";
 
+/**
+ * Google に渡す sendUpdates。外向き (クライアントから受ける) の EventSendUpdates に、
+ * **サーバー内部だけが決める `none`** を足したもの (core/patch-event.ts の resolvePatchSendUpdates)。
+ * クライアントから `none` を受け付けない規則 (shared の EventSendUpdates) は変えない。
+ */
+export type PatchSendUpdates = EventSendUpdates | "none";
+
 export interface PatchEventTimeParams {
   calendarId: string;
   eventId: string;
@@ -35,7 +42,7 @@ export interface PatchEventTimeParams {
    * 呼び出し側 (core/patch-event.ts の resolveSendUpdates) に必ず決めさせる。
    * 値の意味と選び方は shared の EventSendUpdates のコメント参照。
    */
-  sendUpdates: EventSendUpdates;
+  sendUpdates: PatchSendUpdates;
 }
 
 /**
