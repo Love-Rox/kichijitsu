@@ -1,4 +1,10 @@
-import type { EventAttendee, EventReminders, OccurrenceLink, OccurrenceSource } from "./types";
+import type {
+  EventAttendee,
+  EventReminders,
+  EventTransparency,
+  OccurrenceLink,
+  OccurrenceSource,
+} from "./types";
 
 /**
  * 繰り返し予定のシリーズ定義。occurrence への展開は expandSeries が行い、
@@ -51,6 +57,8 @@ export interface EventSeries {
   attendeesOmitted?: boolean;
   /** Occurrence.reminders と同じ意味(予定ごとのリマインダー、2026-07-31)。hasConference と同じ伝播。 */
   reminders?: EventReminders;
+  /** Occurrence.transparency と同じ意味(予定あり/予定なし、2026-12-06)。hasConference と同じ伝播。 */
+  transparency?: EventTransparency;
   /**
    * 勤務場所の控えめ表示 (2026-07-22)。Occurrence.isWorkingLocation と同じ意味 ――
    * mapGoogle.ts の buildSeries が付与し、expandSeries が展開後の各 occurrence へそのまま
@@ -132,6 +140,13 @@ export interface InstanceOverride {
      * 「その回だけ通知を切った/早めた」設定を持ち得る。
      */
     reminders?: EventReminders;
+    /**
+     * 予定あり/予定なし (2026-12-06)。**例外インスタンスでは常に明示する** (mapGoogle の
+     * buildOverride) ―― Google は「予定あり」を省略して返すので、省略 = 「シリーズ側へ
+     * フォールバック」にすると、シリーズが予定なしでこの回だけ予定ありに戻したケースが
+     * 再展開でシリーズ側の値へ化ける。color/hasCustomColor と同じ理由。
+     */
+    transparency?: EventTransparency;
     /**
      * 勤務場所の控えめ表示 (2026-07-22)。isOutOfOffice と同じ流儀(この例外インスタンス自体が
      * eventType==='workingLocation' のときのみ true をセットする。立てないときはキー自体を

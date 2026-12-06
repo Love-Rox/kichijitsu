@@ -102,6 +102,7 @@ eventRoutes.post("/api/event/patch", requireAuth, async (c) => {
       summary: body.summary,
       location: body.location,
       description: body.description,
+      transparency: body.transparency,
       isAllDay: body.isAllDay,
       // 未指定なら DO 側の resolveSendUpdates が既定 (externalOnly) を補う (2026-07-31)
       sendUpdates: body.sendUpdates,
@@ -319,6 +320,7 @@ eventRoutes.post("/api/event/create", requireAuth, async (c) => {
     {
       location: body.location,
       description: body.description,
+      transparency: body.transparency,
       isAllDay: body.isAllDay,
       eventType: body.eventType,
       outOfOffice:

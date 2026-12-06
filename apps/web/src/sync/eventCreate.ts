@@ -132,7 +132,7 @@ export function canDuplicateOccurrence(source: Occurrence): boolean {
 /**
  * 複製元の予定とドロップ先の時間帯から、作成用 draft を作る。
  *
- * 引き継ぐのは **タイトル / 場所 / 説明** の3つ(EventCreateRequest に渡せる項目のうち、
+ * 引き継ぐのは **タイトル / 場所 / 説明 / 予定あり・なし** (EventCreateRequest に渡せる項目のうち、
  * 予定の「内容」と言えるもの全て)。isAllDay は常に false ―― 終日予定は週グリッドの
  * 時刻レーンではなく AllDayBar に描かれ、このドラッグ経路自体に乗らないため。
  * 参加者は Occurrence が概念として持っていないので引き継ぎようがない(引き継がない、が仕様)。
@@ -151,6 +151,7 @@ export function buildDuplicateDraft(
     isAllDay: false,
     startMs,
     endMs,
+    ...(source.transparency ? { transparency: source.transparency } : {}),
   };
 }
 
@@ -185,6 +186,8 @@ export function buildEventCreateRequest(params: {
     ...(draft.location ? { location: draft.location } : {}),
     ...(draft.description ? { description: draft.description } : {}),
     ...(draft.isAllDay ? { isAllDay: true } : {}),
+    // 予定なしのときだけ送る (未指定 = Google の既定の「予定あり」)
+    ...(draft.transparency === "transparent" ? { transparency: "transparent" as const } : {}),
     ...(isOutOfOfficeDraft(draft)
       ? {
           eventType: "outOfOffice" as const,
@@ -232,6 +235,7 @@ export function buildPendingOccurrence(params: {
     description: draft.description || undefined,
     // 不在は確定を待たずに不在レールへ出す(mapGoogle.ts が同期後に付けるフラグと同じもの)
     ...(isOutOfOfficeDraft(draft) ? { isOutOfOffice: true } : {}),
+    ...(draft.transparency === "transparent" ? { transparency: "transparent" as const } : {}),
   };
 }
 
@@ -260,6 +264,7 @@ export function buildPendingAllDayOccurrence(params: {
     source: "local",
     location: draft.location || undefined,
     description: draft.description || undefined,
+    ...(draft.transparency === "transparent" ? { transparency: "transparent" as const } : {}),
   };
 }
 

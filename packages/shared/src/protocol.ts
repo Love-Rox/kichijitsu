@@ -70,6 +70,13 @@ export type EventRemindersDTO =
    */
   | { minutes: number[] };
 
+/**
+ * 予定の「予定あり / 予定なし」(Google の events.transparency)。
+ * "opaque" = 予定あり (その時間を埋める。Google の既定)、"transparent" = 予定なし
+ * (その時間は空いている扱い。空き時間の検索や共有カレンダーの忙しさ表示に出ない)。
+ */
+export type EventTransparency = "opaque" | "transparent";
+
 /** Google Calendar API の event リソースから必要な部分だけを写した DTO */
 export interface GoogleEventDTO {
   id: string;
@@ -85,6 +92,11 @@ export interface GoogleEventDTO {
   originalStartTime?: { dateTime?: string; date?: string; timeZone?: string };
   updated?: string;
   colorId?: string;
+  /**
+   * 予定あり/予定なし (2026-12-06)。Google は「予定あり」(既定) のとき省略するので、
+   * 未設定は "opaque" 扱い。同期バックフィル世代 8 で載るようになった。
+   */
+  transparency?: EventTransparency;
   htmlLink?: string;
   /** 招待・共有をまたいで同一予定を示す不変 ID (重複表示の集約キー) */
   iCalUID?: string;
@@ -678,6 +690,11 @@ export interface EventPatchRequest {
   /** 指定時のみ更新。空文字は「クリア」。 */
   description?: string;
   /**
+   * 予定あり/予定なし (2026-12-06)。指定時のみ更新 (未指定は既存値を保持)。
+   * ゲストへの通知の扱いは他の内容変更と同じ (sendUpdates)。
+   */
+  transparency?: EventTransparency;
+  /**
    * true なら終日予定として start/end を Google の `date` (YYYY-MM-DD) 形式で送る
    * (startMs/endMs を timeZone で日付に変換する、google/patch-event.ts の toDateOnly 参照)。
    * false/未指定は従来どおり `dateTime` (時刻予定)。
@@ -851,6 +868,8 @@ export interface EventCreateRequest {
   location?: string;
   /** 説明。未指定なら設定しない。 */
   description?: string;
+  /** 予定あり/予定なし (2026-12-06)。未指定は設定しない (= Google の既定の「予定あり」)。 */
+  transparency?: EventTransparency;
   /**
    * true なら終日予定として start/end を Google の `date` (YYYY-MM-DD) 形式で送る
    * (startMs/endMs を timeZone で日付に変換する)。false/未指定は `dateTime` (時刻予定)。

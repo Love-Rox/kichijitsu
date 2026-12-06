@@ -1,4 +1,4 @@
-import type { EventSendUpdates, OutOfOfficeAutoDecline } from "@kichijitsu/shared";
+import type { EventSendUpdates, EventTransparency, OutOfOfficeAutoDecline } from "@kichijitsu/shared";
 import { toDateOnly, toRfc3339Utc } from "./patch-event";
 
 const CALENDAR_BASE = "https://www.googleapis.com/calendar/v3/calendars";
@@ -17,6 +17,8 @@ export interface CreateEventParams {
    */
   location?: string;
   description?: string;
+  /** 予定あり/予定なし (2026-12-06)。undefined なら body に含めない (= Google の既定の「予定あり」) */
+  transparency?: EventTransparency;
   /**
    * true なら start/end を `date` (終日) 形式で送る (2026-07-29 全項目入力)。
    * false/未指定は従来どおり `dateTime` (時刻予定)。
@@ -72,6 +74,7 @@ export async function createEvent(
       end,
       location: params.location,
       description: params.description,
+      transparency: params.transparency,
       ...(params.eventType === "outOfOffice"
         ? {
             eventType: "outOfOffice",

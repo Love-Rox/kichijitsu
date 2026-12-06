@@ -168,6 +168,8 @@ describe("mapGoogleEvents", () => {
       // colorId が無い例外インスタンスは、カレンダーの色(個別色ではない)を明示する
       color: expect.any(String),
       hasCustomColor: false,
+      // 予定ありも明示する (2026-12-06、InstanceOverride.patch.transparency 参照)
+      transparency: "opaque",
     });
   });
 
@@ -1214,5 +1216,59 @@ describe("mapGoogleEvents: 予定ごとのリマインダー (reminders、2026-0
     const result = mapGoogleEvents([baseEvent({ id: "rem-none" })], ctx);
 
     expect(result.singles[0]).not.toHaveProperty("reminders");
+  });
+});
+
+describe("mapGoogleEvents: 予定あり/予定なし (transparency、2026-12-06)", () => {
+  it("transparent の単発/終日は transparency を載せ、opaque/未設定は載せない", () => {
+    const result = mapGoogleEvents(
+      [
+        baseEvent({ id: "free", transparency: "transparent" }),
+        baseEvent({ id: "busy", transparency: "opaque" }),
+        baseEvent({ id: "unset" }),
+        baseEvent({
+          id: "free-allday",
+          start: { date: "2026-07-20" },
+          end: { date: "2026-07-21" },
+          transparency: "transparent",
+        }),
+      ],
+      ctx,
+    );
+
+    const byId = (id: string) => result.singles.find((s) => s.id === `g:acc-1:cal-1:${id}`);
+    expect(byId("free")?.transparency).toBe("transparent");
+    expect(byId("busy")).not.toHaveProperty("transparency");
+    expect(byId("unset")).not.toHaveProperty("transparency");
+    expect(result.allDays[0].transparency).toBe("transparent");
+  });
+
+  it("繰り返しの親は EventSeries へ写す", () => {
+    const result = mapGoogleEvents(
+      [
+        baseEvent({
+          id: "series",
+          recurrence: ["RRULE:FREQ=WEEKLY;BYDAY=MO"],
+          transparency: "transparent",
+        }),
+      ],
+      ctx,
+    );
+    expect(result.series[0].transparency).toBe("transparent");
+  });
+
+  it("例外インスタンスは予定ありも明示する (シリーズ側の予定なしへ化けないように)", () => {
+    const originalStart = "2026-07-20T10:00:00+09:00";
+    const instance = (transparency?: "opaque" | "transparent"): GoogleEventDTO =>
+      baseEvent({
+        id: "series_20260720T010000Z",
+        recurringEventId: "series",
+        originalStartTime: { dateTime: originalStart, timeZone: "Asia/Tokyo" },
+        ...(transparency ? { transparency } : {}),
+      });
+    expect(mapGoogleEvents([instance()], ctx).overrides[0].patch?.transparency).toBe("opaque");
+    expect(mapGoogleEvents([instance("transparent")], ctx).overrides[0].patch?.transparency).toBe(
+      "transparent",
+    );
   });
 });

@@ -375,7 +375,15 @@ export async function saveEdit(
       series,
       previous: previousRange,
       next: nextRange,
-      fields: { title: draft.title, location: draft.location, description: draft.description },
+      fields: {
+        title: draft.title,
+        location: draft.location,
+        description: draft.description,
+        // 変えたときだけ反映する (触っていない予定で、シリーズ側の値を上書きしない)
+        ...((draft.transparency ?? "opaque") !== (original.transparency ?? "opaque")
+          ? { transparency: draft.transparency ?? "opaque" }
+          : {}),
+      },
     });
     apply((d) => ({ ...d, series: d.series.map((s) => (s.id === next.id ? next : s)) }));
     await upsertSeries(next);
@@ -415,6 +423,8 @@ export async function saveEdit(
           endMs: draft.endMs,
           location: draft.location || undefined,
           description: draft.description || undefined,
+          // 例外インスタンスは「予定あり」も明示する (InstanceOverride.patch.transparency 参照)
+          transparency: draft.transparency ?? "opaque",
         },
       });
       apply((d) => ({ ...d, overrides: [...d.overrides.filter((o) => o.id !== merged.id), merged] }));
