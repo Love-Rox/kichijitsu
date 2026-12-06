@@ -4,7 +4,8 @@
  * theme.css の値と同じ(CSS は、この表から brand/gen-web-accents.mjs が作る)。
  * 色を足す・変えるときは、ここを直して、そのスクリプトを走らせ直す。
  */
-interface AccentColors {
+/** apps/mobile(pnpm ワークスペース外で knip の対象外)が使う。export を外さないこと。 */
+export interface AccentColors {
   accent: string;
   accentStrong: string;
   accentSoft: string;
