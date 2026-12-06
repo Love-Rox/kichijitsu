@@ -691,7 +691,9 @@ export interface EventPatchRequest {
   description?: string;
   /**
    * 予定あり/予定なし (2026-12-06)。指定時のみ更新 (未指定は既存値を保持)。
-   * ゲストへの通知の扱いは他の内容変更と同じ (sendUpdates)。
+   * **これだけを変える patch (時刻・タイトル等を一切含まない) は、サーバーが sendUpdates を
+   * 内部で `none` にする** (ゲストに知らせる内容ではないため。sync の core/patch-event.ts の
+   * resolvePatchSendUpdates)。他の項目と同時のときは、ほかの内容変更と同じ (sendUpdates)。
    */
   transparency?: EventTransparency;
   /**

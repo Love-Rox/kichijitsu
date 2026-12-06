@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { patchEventTime, toDateOnly, toRfc3339Utc } from "../src/google/patch-event";
 import {
   DEFAULT_SEND_UPDATES,
+  isTransparencyOnlyPatch,
   isValidEventPatchRequest,
   patchEventTimeWithRetry,
+  resolvePatchSendUpdates,
   resolveSendUpdates,
   type PatchEventCoreDeps,
 } from "../src/core/patch-event";
@@ -372,5 +374,71 @@ describe("resolveSendUpdates", () => {
   it("未指定なら externalOnly を補う (頼まれていないメールを出さず、外部だけは正す)", () => {
     expect(resolveSendUpdates(undefined)).toBe("externalOnly");
     expect(DEFAULT_SEND_UPDATES).toBe("externalOnly");
+  });
+});
+
+/**
+ * 予定あり/予定なし (transparency) だけの変更は、サーバー内部で sendUpdates=none (2026-12-06)。
+ * クライアントからの none は isValidEventPatchRequest が今までどおり弾く。
+ */
+describe("isTransparencyOnlyPatch / resolvePatchSendUpdates", () => {
+  it("transparency だけなら true", () => {
+    expect(isTransparencyOnlyPatch({ transparency: "transparent" })).toBe(true);
+    expect(isTransparencyOnlyPatch({ transparency: "opaque" })).toBe(true);
+  });
+
+  it("transparency が無い、または他の項目が1つでもあれば false", () => {
+    expect(isTransparencyOnlyPatch({})).toBe(false);
+    for (const other of [
+      { startMs: 1, endMs: 2 },
+      { summary: "a" },
+      { summary: "" },
+      { location: "" },
+      { description: "" },
+      { isAllDay: false },
+    ]) {
+      expect(isTransparencyOnlyPatch({ transparency: "transparent", ...other })).toBe(false);
+    }
+  });
+
+  it("transparency だけなら、要求が all / externalOnly / 未指定のどれでも none", () => {
+    for (const requested of ["all", "externalOnly", undefined] as const) {
+      expect(resolvePatchSendUpdates({ transparency: "transparent" }, requested)).toBe("none");
+    }
+  });
+
+  it("他の項目と同時なら従来どおり (指定値、未指定は externalOnly)", () => {
+    expect(resolvePatchSendUpdates({ transparency: "transparent", summary: "x" }, "all")).toBe(
+      "all",
+    );
+    expect(resolvePatchSendUpdates({ transparency: "transparent", startMs: 1, endMs: 2 }, undefined)).toBe(
+      "externalOnly",
+    );
+    expect(resolvePatchSendUpdates({ summary: "x" }, undefined)).toBe("externalOnly");
+  });
+
+  it("クライアントからの sendUpdates=none は引き続き 400 (外向きの規則は変えない)", () => {
+    expect(
+      isValidEventPatchRequest({
+        accountId: "a",
+        calendarId: "c",
+        eventId: "e",
+        timeZone: "Asia/Tokyo",
+        transparency: "transparent",
+        sendUpdates: "none",
+      }),
+    ).toBe(false);
+  });
+
+  it("none は Google へのクエリにそのまま載る", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response("{}", { status: 200 }));
+    await patchEventTime(fetchImpl, "tok", {
+      calendarId: "primary",
+      eventId: "e1",
+      timeZone: "Asia/Tokyo",
+      transparency: "transparent",
+      sendUpdates: "none",
+    });
+    expect(String(fetchImpl.mock.calls[0]![0])).toContain("?sendUpdates=none");
   });
 });

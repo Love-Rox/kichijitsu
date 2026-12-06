@@ -159,6 +159,25 @@ export function buildEventEditPatchRequest(
    */
   notify?: GuestNotify,
 ): EventPatchRequest | null {
+  if (isTransparencyOnlyEdit(subject, draft, timeZone)) {
+    // 予定あり/予定なしだけの変更 (2026-12-06): **他の項目も時刻も送らない**。サーバーは
+    // 「transparency しか無い patch」を見て、内部で sendUpdates を none にする
+    // (sync の core/patch-event.ts の resolvePatchSendUpdates)。時刻を送ると、繰り返しの
+    // 1回分の編集で時刻の書き直しにもなってしまう。
+    const request = buildScopedEventPatchRequest({
+      subject,
+      scope,
+      series,
+      previous: subjectTimeRange(subject, timeZone),
+      next: subjectTimeRange(subject, timeZone),
+      timeZone,
+      notify,
+      fields: { transparency: draft.transparency ?? "opaque" },
+    });
+    if (!request) return null;
+    const { startMs: _startMs, endMs: _endMs, ...withoutTime } = request;
+    return withoutTime;
+  }
   return buildScopedEventPatchRequest({
     subject,
     scope,
@@ -177,6 +196,29 @@ export function buildEventEditPatchRequest(
       ...transparencyChange(subject, draft),
     },
   });
+}
+
+/**
+ * 編集の変更が「予定あり/予定なし」**だけ**か (2026-12-06)。タイトル・場所・説明・終日・時間帯が
+ * 元のままで、transparency だけが変わっているときに true。このとき保存は
+ * ゲストへの通知を訊かず (呼び出し側の askNotify)、サーバーが sendUpdates を内部で none にする。
+ */
+export function isTransparencyOnlyEdit(
+  subject: Occurrence | AllDayOccurrence,
+  draft: EventEditDraft,
+  timeZone: string,
+): boolean {
+  if (transparencyChange(subject, draft).transparency === undefined) return false;
+  const base =
+    "startMs" in subject ? draftFromOccurrence(subject) : draftFromAllDayOccurrence(subject, timeZone);
+  return (
+    draft.title === base.title &&
+    draft.location === base.location &&
+    draft.description === base.description &&
+    draft.isAllDay === base.isAllDay &&
+    draft.startMs === base.startMs &&
+    draft.endMs === base.endMs
+  );
 }
 
 /** 編集で予定あり/予定なしが変わったときだけ { transparency } を返す (変わっていなければ空) */

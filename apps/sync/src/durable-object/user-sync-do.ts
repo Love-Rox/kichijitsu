@@ -22,6 +22,7 @@ import {
 } from "../core/sync-token-store";
 import {
   patchEventTimeWithRetry,
+  resolvePatchSendUpdates,
   resolveSendUpdates,
   type PatchEventCoreDeps,
 } from "../core/patch-event";
@@ -230,7 +231,8 @@ export class UserSyncDO extends DurableObject<Env> {
         endMs,
         timeZone,
         ...fields,
-        sendUpdates: resolveSendUpdates(fields?.sendUpdates),
+        // transparency だけの変更はサーバー内部で none (core/patch-event.ts の resolvePatchSendUpdates)
+        sendUpdates: resolvePatchSendUpdates({ startMs, endMs, ...fields }, fields?.sendUpdates),
       }),
     );
   }
