@@ -54,7 +54,7 @@ import type { RecurrenceScope } from "./recurrenceScope";
 export type GuestScope = RecurrenceScope | "following";
 
 /** 「これ以降」を安全に実行できない予定だったときの理由 (サーバーの SplitRefusalReason と同じ値) */
-export type GuestSplitRefusalReason =
+type GuestSplitRefusalReason =
   | "not_recurring"
   | "complex_recurrence"
   | "count_rule"

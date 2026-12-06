@@ -21,7 +21,7 @@ import { EventKindFields, type EventKindValue } from "./EventKindFields";
  * 編集で「別カレンダーへ移す」のは Google 上は move API が要る別操作なので、編集モードでは
  * 意図的に出さない (渡さなければ従来どおり何も描画されない)。
  */
-export interface EventEditCalendarChoice {
+interface EventEditCalendarChoice {
   /**
    * 選択肢。key は `${accountId}:${calendarId}` (sync/eventCreate.ts の writeTargetKey)。
    * 色の丸は付けない ―― <option> の中身はブラウザ/OS 側の描画で任意の DOM を置けないため、

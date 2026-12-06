@@ -102,7 +102,7 @@ function localIsoToEpochMs(iso: string, timeZone: string): number {
  * dtstart 自身が展開結果の最初の1回に一致する ─ exdatesMs / override の
  * ターゲット時刻をここから安全に計算できる。
  */
-export function generateDummySeries(timeZone: string): EventSeries[] {
+function generateDummySeries(timeZone: string): EventSeries[] {
   const standupDtstartIso = "2026-06-15T10:00"; // 月曜
   const standupExcludedMs = localIsoToEpochMs(standupDtstartIso, timeZone);
 
@@ -182,7 +182,7 @@ export function generateDummySeries(timeZone: string): EventSeries[] {
  * 30分後ろ倒しにする部分上書き。対象 series は generateDummySeries の
  * 結果からタイトル通り "series-1on1" を探して使う。
  */
-export function generateDummyOverrides(series: EventSeries[]): InstanceOverride[] {
+function generateDummyOverrides(series: EventSeries[]): InstanceOverride[] {
   const target = series.find((s) => s.id === "series-1on1");
   if (!target) return [];
 
@@ -324,7 +324,7 @@ export function generateDummyAllDayOccurrences(baseDate: Temporal.PlainDate): Al
  * 他のダミー単発予定と同じく id を "dummy-" で始めてあるので、?demo=1 を外した次回起動時に
  * cleanupDemoData (db/database.ts) がまとめて掃除する。
  */
-export function generateDummyWorkingLocationOccurrences(
+function generateDummyWorkingLocationOccurrences(
   baseDate: Temporal.PlainDate,
   timeZone: string,
 ): Occurrence[] {
@@ -390,7 +390,7 @@ export function generateDummyWorkingLocationOccurrences(
  *
  * id は "dummy-" 始まりなので、?demo=1 を外した次回起動時に cleanupDemoData がまとめて掃除する。
  */
-export function generateDummyTimedOooOccurrences(
+function generateDummyTimedOooOccurrences(
   baseDate: Temporal.PlainDate,
   timeZone: string,
 ): Occurrence[] {
@@ -444,7 +444,7 @@ export function generateDummyTimedOooOccurrences(
  * id は他のダミーと同じく "dummy-" 始まりなので、`?demo=1` を外した次回起動時に
  * cleanupDemoData (db/database.ts) がまとめて掃除する。
  */
-export function generateDummyGuestOccurrences(
+function generateDummyGuestOccurrences(
   baseDate: Temporal.PlainDate,
   timeZone: string,
 ): Occurrence[] {
@@ -613,7 +613,7 @@ export function generateDummyGuestOccurrences(
  * id は他のダミーと同じく "dummy-" 始まりなので、`?demo=1` を外した次回起動時に
  * cleanupDemoData (db/database.ts) がまとめて掃除する。
  */
-export function generateDummyReminderOccurrences(nowMs: number): Occurrence[] {
+function generateDummyReminderOccurrences(nowMs: number): Occurrence[] {
   const at = (
     id: string,
     title: string,
@@ -834,7 +834,7 @@ export function generateDemoSeedData(
  * DAILY シリーズ (ランチ) が既に日々の枠を1つ埋めるため、密度は1日
  * 1〜3個に抑えてある。意図的に重なりクラスタも作り、レイアウトの試験台にする。
  */
-export function generateDummyOccurrences(
+function generateDummyOccurrences(
   baseDate: Temporal.PlainDate,
   timeZone: string,
   weeks = 8,

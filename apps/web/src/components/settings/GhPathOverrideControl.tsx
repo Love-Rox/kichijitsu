@@ -4,7 +4,7 @@
  * 独立させてあるが、DOM 上は GitHubSection の中に置かれる。
  */
 import { useState } from "react";
-import { getGhPathOverride, saveGhPathOverride } from "../../sync/githubProvider";
+import { getGhPathOverride, saveGhPathOverride } from "../../sync/ghPathOverride";
 
 /**
  * gh のパス上書き(デスクトップ=Tauri のみ、GitHub セクション内)。ローカル gh CLI 経由で GitHub

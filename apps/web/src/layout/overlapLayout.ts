@@ -32,7 +32,7 @@ export interface OverlapInput {
 }
 
 /** layoutOverlapsCapped が出す「+N」チップ(上限を超えた予定のある塊ごとに 1 つ) */
-export interface OverlapChip {
+interface OverlapChip {
   /** 塊の識別子 = 塊の最初の予定の開始時刻(ms)。開いている塊の集合のキーに使う */
   key: number;
   /** チップを置く位置の時刻(隠れた予定のうち、いちばん早い開始。開いているときは塊の最初の開始) */

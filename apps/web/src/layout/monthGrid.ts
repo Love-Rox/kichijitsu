@@ -64,7 +64,7 @@ export function monthGridRangeMs(
   return { fromMs: startMs, toMs: endMs };
 }
 
-export type MonthChipKind = "allday" | "timed";
+type MonthChipKind = "allday" | "timed";
 
 /** セル内の1チップ。group は EventDetailCard に渡す subject/groupMembers の元になる */
 export interface MonthChip {
