@@ -31,7 +31,7 @@ export interface AttendeeWriteDeps {
  * する根拠が経路ごとに違い (RSVP は「応答を伝える行為そのもの」、ゲスト編集は「招待が
  * 届かないと足したつもりが誰にも届かない」)、その説明は各関数の側に置いてある。
  */
-export type PatchAttendeesFn = (
+type PatchAttendeesFn = (
   fetchFn: typeof fetch,
   accessToken: string,
   calendarId: string,

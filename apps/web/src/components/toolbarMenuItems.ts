@@ -17,7 +17,7 @@
  */
 export type ToolbarMenuIconId = "calendar" | "timer" | "gear" | "sync" | "reload" | "help" | "google";
 
-export type ToolbarMenuItemId =
+type ToolbarMenuItemId =
   | "zoom"
   | "calendar"
   | "actuals"
@@ -30,14 +30,14 @@ export type ToolbarMenuItemId =
   | "terms";
 
 /** 時間軸ズーム。HourHeightControl をそのまま埋め込む専用行(押しても閉じない) */
-export interface ToolbarMenuZoomItem {
+interface ToolbarMenuZoomItem {
   kind: "zoom";
   id: "zoom";
   label: string;
 }
 
 /** 押すと元のツールバーボタンと同じ onClick が走り、メニューは閉じる行 */
-export interface ToolbarMenuActionItem {
+interface ToolbarMenuActionItem {
   kind: "action";
   id: ToolbarMenuItemId;
   icon: ToolbarMenuIconId;
@@ -54,7 +54,7 @@ export interface ToolbarMenuActionItem {
 }
 
 /** 外部リンク(プライバシー/規約)。ページ遷移なのでメニューの開閉状態は関与しない */
-export interface ToolbarMenuLinkItem {
+interface ToolbarMenuLinkItem {
   kind: "link";
   id: ToolbarMenuItemId;
   label: string;

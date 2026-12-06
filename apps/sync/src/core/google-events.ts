@@ -201,7 +201,7 @@ export const MAX_REMINDER_MINUTES = 40320;
  * 仕様上5件を超えることは無いはずだが、attendees と同じくサーバー応答を鵜呑みにせず
  * 上限を自分で持つ (この配列も各端末の IndexedDB にそのまま積まれるため)。
  */
-export const MAX_REMINDER_OVERRIDES = 5;
+const MAX_REMINDER_OVERRIDES = 5;
 
 /**
  * `{ method, minutes }` の配列から **popup のものの minutes だけ**を昇順・重複除去で取り出す。
@@ -407,7 +407,7 @@ export interface ListEventsPageParams {
  * timeMin/timeMax は意図的に付与しない: これらは nextSyncToken の発行 (=
  * 差分同期の起点) と併用できないため、付けると全期間の差分同期ができなくなる。
  */
-export function buildEventsListUrl(calendarId: string, params: ListEventsPageParams): string {
+function buildEventsListUrl(calendarId: string, params: ListEventsPageParams): string {
   const url = new URL(`${EVENTS_LIST_BASE}/${encodeURIComponent(calendarId)}/events`);
   url.searchParams.set("maxResults", "2500");
   url.searchParams.set("singleEvents", "false");

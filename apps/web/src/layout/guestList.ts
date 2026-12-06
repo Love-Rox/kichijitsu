@@ -14,7 +14,7 @@ import type { EventAttendee } from "../model/types";
 export type GuestResponseStatus = "accepted" | "declined" | "tentative" | "needsAction";
 
 /** 一覧の1行 (人)。会議室は GuestListView.rooms へ分けるのでここには入らない */
-export interface GuestRow {
+interface GuestRow {
   /** React の key。同じメールが2度出ることは無い前提だが、無い相手のために連番を混ぜる */
   key: string;
   /** 主表示。displayName があればそれ、無ければメール */

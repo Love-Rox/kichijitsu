@@ -114,7 +114,7 @@ export function getGhPathOverride(): string {
 }
 
 /** gh パス上書きを保存する。空文字なら削除して自動検出に戻す。 */
-export function setGhPathOverride(path: string): void {
+function setGhPathOverride(path: string): void {
   const trimmed = path.trim();
   if (trimmed) writeStored(GH_PATH_STORAGE_KEY, trimmed);
   else removeStored(GH_PATH_STORAGE_KEY);
@@ -187,7 +187,7 @@ export function validateGhPathOverride(raw: string): GhPathValidation {
  * `gh_api` 側が拒否するので、防御が緩むわけではない。
  * (`validate_gh_path` が「不正」を Err ではなく戻り値で返すのはこの区別のため。)
  */
-export async function validateGhPathViaShell(raw: string): Promise<string | null> {
+async function validateGhPathViaShell(raw: string): Promise<string | null> {
   if (!isTauri()) return null;
   try {
     const result = await tauriInvoke("validate_gh_path", { ghPath: raw });
@@ -251,7 +251,7 @@ export interface GhSearchItem {
   updated_at: string;
 }
 
-export interface GhSearchResponse {
+interface GhSearchResponse {
   items?: GhSearchItem[];
 }
 
@@ -339,13 +339,13 @@ export async function fetchWorkQueueViaGh(): Promise<GitHubWorkItemDTO[]> {
 // ---------------------------------------------------------------------------
 
 /** `GET /user/repos` の1件 (必要フィールドのみ)。 */
-export interface GhRawRepo {
+interface GhRawRepo {
   name: string;
   owner: { login: string };
 }
 
 /** リポジトリ discovery の結果1件。 */
-export interface GhRepoRef {
+interface GhRepoRef {
   owner: string;
   repo: string;
 }
@@ -677,7 +677,7 @@ export interface GhRawWorkflowRun {
 }
 
 /** `/actions/runs` のレスポンス body (`workflow_runs` 配列でラップされている)。 */
-export interface GhWorkflowRunsResponseBody {
+interface GhWorkflowRunsResponseBody {
   total_count: number;
   workflow_runs: GhRawWorkflowRun[];
 }
@@ -867,7 +867,7 @@ export type { CheckedFetch };
  * gh 経路の repo 一覧取得。既存の discoverRepos (`gh api user/repos`) をそのまま再利用する
  * (返す {owner, repo}[] が GitHubRepoRef と同形)。
  */
-export function fetchReposViaGh(): Promise<GitHubRepoRef[]> {
+function fetchReposViaGh(): Promise<GitHubRepoRef[]> {
   return discoverRepos();
 }
 
@@ -892,7 +892,7 @@ export function mapGhRepoIssuesToDTO(raw: GhRawIssue[]): GitHubRepoIssue[] {
  * gh 経路の repo-issues 取得。`repos/{o}/{r}/issues?state=open` を叩き、`pull_request` の有無で
  * type を判定して GitHubRepoIssue[] に map する。repo は "owner/repo" 形式 (先頭の "/" で分割)。
  */
-export async function fetchRepoIssuesViaGh(repo: string): Promise<GitHubRepoIssue[]> {
+async function fetchRepoIssuesViaGh(repo: string): Promise<GitHubRepoIssue[]> {
   const slash = repo.indexOf("/");
   if (slash <= 0) {
     throw new Error(`fetchRepoIssuesViaGh: 不正な repo "${repo}" ("owner/repo" 形式が必要)`);

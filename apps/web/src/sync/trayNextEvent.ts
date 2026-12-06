@@ -73,7 +73,7 @@ export interface TrayStatus {
 }
 
 /** トレイのメニューに並べる、今日の予定の最大件数(Rust 側の上限と同じ) */
-export const TRAY_MAX_EVENTS = 8;
+const TRAY_MAX_EVENTS = 8;
 
 /**
  * タイトルは「10:30 定例」、1 時間以内なら「定例 あと15分」、進行中は「定例 進行中」。

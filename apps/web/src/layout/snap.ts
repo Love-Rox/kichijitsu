@@ -4,7 +4,7 @@
  * 「近くの予定の端への磁石スナップ」「Alt でスナップ解除」等を足す。
  */
 
-export const SNAP_MINUTES = 15;
+const SNAP_MINUTES = 15;
 export const SNAP_MS = SNAP_MINUTES * 60_000;
 
 export interface SnapContext {

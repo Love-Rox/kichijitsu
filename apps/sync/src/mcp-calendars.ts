@@ -10,14 +10,13 @@ import { isAccountInProfile } from "./accounts";
 import { aggregateVisibleCalendars } from "./core/visible-calendars";
 import {
   resolveDefaultWriteAccountId,
-  resolveOwnerAccountId,
   resolveReadTargets,
   type McpAccountRow,
   type McpCalendarTarget,
 } from "./core/mcp-targets";
 
 /** プロファイルに属する全アカウント (作成順)。routes/api.ts の同種クエリと同じ形。 */
-export async function loadMcpProfileAccounts(
+async function loadMcpProfileAccounts(
   env: Env,
   profileId: string,
 ): Promise<McpAccountRow[]> {
@@ -33,7 +32,7 @@ export async function loadMcpProfileAccounts(
  * routes/api.ts の loadVisibleCalendars と同じ二段クエリ + aggregateVisibleCalendars パターン。
  * accountIds が空なら D1 に触れず {} を返す (元の実装と同じガード)。
  */
-export async function loadMcpVisibleCalendars(
+async function loadMcpVisibleCalendars(
   env: Env,
   accountIds: string[],
 ): Promise<Record<string, string[]>> {
@@ -79,19 +78,6 @@ export async function resolveMcpDefaultWriteAccountId(
 ): Promise<string | null> {
   const accounts = await loadMcpProfileAccounts(env, profileId);
   return resolveDefaultWriteAccountId(accounts);
-}
-
-/**
- * 作業実績記録 (docs/mcp.md「エージェントの作業時間記録」) の対象アカウントを解決する:
- * プロファイルの owner アカウントのみ (resolveMcpDefaultWriteAccountId と違い先頭アカウントへの
- * フォールバックはしない — core/mcp-targets.ts の resolveOwnerAccountId 参照)。
- */
-export async function resolveMcpOwnerAccountId(
-  env: Env,
-  profileId: string,
-): Promise<string | null> {
-  const accounts = await loadMcpProfileAccounts(env, profileId);
-  return resolveOwnerAccountId(accounts);
 }
 
 /** 書き込み系ツールのテナント境界: 呼び出し元が指定した accountId がこのプロファイルに属するか。 */

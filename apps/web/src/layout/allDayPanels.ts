@@ -19,7 +19,7 @@ import { packDayBars } from "./packDayBars";
  */
 
 /** 終日レーンの1本ぶんのバー。row は 0-based(描画側で +1 して CSS grid-row にする) */
-export interface RawAllDayBar {
+interface RawAllDayBar {
   group: AllDayOccurrenceGroup;
   /** このパネル内の日インデックス [0, dayCount-1] にクリップ済みの開始/終了(両端 inclusive) */
   startDayIndex: number;
@@ -35,7 +35,7 @@ export interface RawAllDayPanel {
 }
 
 /** 終日レーンの「+N」表示用。非表示になったバーの件数とタイトル一覧(title 属性で列挙する) */
-export interface AllDayOverflowInfo {
+interface AllDayOverflowInfo {
   count: number;
   titles: string[];
 }

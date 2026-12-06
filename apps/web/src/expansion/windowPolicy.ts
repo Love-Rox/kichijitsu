@@ -21,9 +21,9 @@ export interface WindowDecision {
 }
 
 /** 初回・追加展開のチャンク幅: 1年 (2026-07-19 ユーザー決定「いったん前後1年」) */
-export const CHUNK_MS = 365 * DAY_MS;
+const CHUNK_MS = 365 * DAY_MS;
 /** 展開済み境界からこの距離以内に表示範囲が入ったら追加展開する */
-export const MARGIN_MS = 90 * DAY_MS;
+const MARGIN_MS = 90 * DAY_MS;
 
 /**
  * 表示中の範囲 [visibleStartMs, visibleEndMs) と現在の展開状態から、

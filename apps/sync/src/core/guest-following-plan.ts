@@ -19,7 +19,7 @@ import type { RawAttendee } from "../google/rsvp-raw";
  * そこで「確実に写せる形」の予定だけを通し、それ以外は理由つきで断る。
  */
 
-export type SplitRefusalReason =
+type SplitRefusalReason =
   /** 対象がシリーズの1回分ではない (recurringEventId が無い) */
   | "not_recurring"
   /** 繰り返しの定義が単純な RRULE 1本ではない (EXDATE/RDATE/複数 RRULE)。新シリーズへ正しく写せない */
@@ -34,7 +34,7 @@ export type SplitRefusalReason =
   | "unsupported_type";
 
 /** events.get / events.list が返す、分割の判断と複製に要る部分だけの形 (未知のものは透過) */
-export interface RawTimeField {
+interface RawTimeField {
   dateTime?: string;
   date?: string;
   timeZone?: string;
@@ -91,7 +91,7 @@ export type SplitPlan =
     };
 
 /** RFC 5545 の UTC basic 形式 (YYYYMMDDTHHMMSSZ) */
-export function utcBasic(ms: number): string {
+function utcBasic(ms: number): string {
   return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
 
