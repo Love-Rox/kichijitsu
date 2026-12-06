@@ -49,7 +49,13 @@ export function resolveSendUpdates(requested: EventSendUpdates | undefined): Eve
   return requested ?? DEFAULT_SEND_UPDATES;
 }
 
-/** isTransparencyOnlyPatch が見る、patch の中身 (EventPatchRequest / patchEvent の fields の共通部分) */
+/**
+ * isTransparencyOnlyPatch が見る、patch の中身 (EventPatchRequest / patchEvent の fields の共通部分)。
+ *
+ * **patch に内容の項目 (EventPatchRequest / patchEvent の fields) を足したら、ここにも足すこと。**
+ * 足さないと、その項目だけが変わる patch を「transparency だけ」と誤判定して
+ * sendUpdates=none にしてしまい、ゲストへの通知が漏れる (isTransparencyOnlyPatch も同じ)。
+ */
 export interface PatchContentFields {
   startMs?: number;
   endMs?: number;
@@ -90,6 +96,10 @@ export function isTransparencyOnlyPatch(fields: PatchContentFields): boolean {
  * ゲストの予定の中身が変わらないこの場合は当てはまらない。
  * それ以外は従来どおり resolveSendUpdates (未指定は externalOnly)。
  * 繰り返し予定の「この予定のみ / すべて」でも同じ規則 (宛先 eventId が違うだけ)。
+ *
+ * **クライアントが sendUpdates を明示していても (all でも externalOnly でも) none にする。**
+ * これは製品判断 (board #40): Google カレンダーと同じく、予定あり/なしだけの変更は通知しない。
+ * 「利用者が all を選んだから従う」にはしない (web・mobile はこの変更では通知の確認自体を出さない)。
  */
 export function resolvePatchSendUpdates(
   fields: PatchContentFields,
