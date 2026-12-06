@@ -43,7 +43,7 @@ import { EventColorSection } from "./EventColorSection";
  * (終日予定、フェーズ5) はどちらもこの形を構造的に満たすため、変換なしでそのまま
  * subject/groupMembers に渡せる(AllDayBar.tsx から再利用する狙い)。
  */
-export interface EventDetailSubject {
+interface EventDetailSubject {
   id: string;
   title: string;
   location?: string;

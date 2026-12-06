@@ -16,12 +16,10 @@ import {
 import { PROFILE_ID_HEADER } from "./profile-hub-protocol";
 
 /**
- * Worker ルートとのワイヤ契約 (ヘッダ名) は profile-hub-protocol.ts に置いてある — この
- * ファイルは `cloudflare:workers` を import するため workerd の外では読み込めず、ルート側の
- * 単体テストから参照できなくなるため (2026-07-25)。ここからの再エクスポートは、DO 実装と
- * 同じ場所から読みたい呼び出し側のために残す。
+ * Worker ルートとのワイヤ契約 (ヘッダ名) は profile-hub-protocol.ts に置いてある — このファイルは
+ * `cloudflare:workers` を import するため workerd の外では読み込めず、ルート側の単体テストから
+ * 参照できなくなるため (2026-07-25)。
  */
-export { PROFILE_ID_HEADER } from "./profile-hub-protocol";
 
 const KEEP_ALIVE_INTERVAL_MS = 20_000;
 

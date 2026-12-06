@@ -258,7 +258,7 @@ export interface TaskItem {
  * milestone / issue / PR の種別を表す。TaskItem.status のように、web 側の
  * モデル層は wire DTO (GitHubItemDTO) から意図的に切り離す (protocol.ts に依存しない)。
  */
-export type GitHubItemType = "milestone" | "issue" | "pr" | "release";
+type GitHubItemType = "milestone" | "issue" | "pr" | "release";
 
 /**
  * GitHubItemDTO の保存用モデル。Occurrence/TaskItem と違い、DTO から構造を

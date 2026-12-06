@@ -20,7 +20,7 @@ export interface FreeSlot {
 }
 
 /** 0-24 の UTC ベースの時刻 (例: startHour=9, endHour=18 で 09:00-18:00 UTC)。 */
-export interface WorkingHours {
+interface WorkingHours {
   startHour: number;
   endHour: number;
 }

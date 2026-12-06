@@ -72,7 +72,7 @@ import {
  * 「まだ確認中」「ログインしていない」「サーバーに届かない」を区別できない。
  * 未連携の案内を出してよいのは "signed-out" のときだけ(確認中・オフラインで出すと誤案内)。
  */
-export type MeStatus = "pending" | "signed-out" | "signed-in" | "unavailable";
+type MeStatus = "pending" | "signed-out" | "signed-in" | "unavailable";
 
 export interface GoogleAccountsController {
   /** GET /api/me の応答。未接続時は connected:false / accounts:[] の既定値 */
